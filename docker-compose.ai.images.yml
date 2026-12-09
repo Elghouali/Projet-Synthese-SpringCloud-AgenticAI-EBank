@@ -1,0 +1,4 @@
+# Use with docker-compose.ai.yml and the core image override.
+services:
+  chatbot-service:
+    image: ${EBANK_IMAGE_PREFIX:?Set EBANK_IMAGE_PREFIX}/chatbot-service:${EBANK_IMAGE_TAG:?Set EBANK_IMAGE_TAG}
