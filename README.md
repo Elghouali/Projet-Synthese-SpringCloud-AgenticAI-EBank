@@ -180,3 +180,9 @@ Les deux scripts de `bot-adapters/` sont **optionnels et arrêtés par défaut**
 - Vidéo Partie 3 : https://www.youtube.com/watch?v=wDheR7_2jkQ
 - PDF : « Projet de synthèse Micro services Spring Cloud Agentic AI MCP Angular Telegram » (schémas pages 2, 6 et 7).
 - Documentation : https://docs.spring.io/spring-ai/reference/1.1/api/mcp/mcp-streamable-http-server-boot-starter-docs.html ; https://docs.spring.io/spring-cloud-gateway/reference/4.3/spring-cloud-gateway-server-webflux/configuration.html
+
+## 9 — Préparation du travail complémentaire en groupe
+
+Le dépôt est le socle proposé pour la V2 (demandes de crédit, Keycloak, Telegram via MCP, Kafka et notifications). L'extension proposée est le tableau de bord alimenté par Kafka. Le choix est à confirmer avec le groupe (quatre étudiants maximum, règle proposée et non imposée par le sujet).
+
+La branche de préparation ajoute une vérification d'intégration Docker/REST/MCP à la CI et limite les ports publiés à la boucle locale. **Cette restriction ne remplace pas l'authentification ou l'autorisation.** Les données restent fictives et les bases H2 restent en mémoire. Consulter [les règles de collaboration](CONTRIBUTING.md) et [l'audit initial](docs/BASELINE_AUDIT.md). La CI d'intégration doit passer avant de considérer le socle comme validé.

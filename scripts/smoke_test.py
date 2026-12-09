@@ -2,6 +2,7 @@
 """Integration smoke tests after Eureka, services and Gateway have started."""
 from __future__ import annotations
 import json, sys, time, urllib.error, urllib.request
+from decimal import Decimal
 BASE = 'http://localhost:8080'
 
 def call(path: str, method: str='GET', payload:dict|None=None):
@@ -11,7 +12,7 @@ def call(path: str, method: str='GET', payload:dict|None=None):
         raw=reply.read();return json.loads(raw) if raw else None
 
 def wait(path):
-    for _ in range(35):
+    for _ in range(60):
         try:return call(path)
         except (urllib.error.URLError, TimeoutError, ValueError):time.sleep(3)
     raise RuntimeError('Gateway unavailable: '+path)
@@ -20,8 +21,15 @@ def main():
     users=wait('/api/customers');assert users,'No seeded customers'
     acc=call('/api/accounts','POST',{'customerId':users[0]['id'],'type':'CURRENT','initialBalance':1000})
     account_id=acc['id']
-    acc=call(f'/api/accounts/{account_id}/deposit','POST',{'amount':200});assert float(acc['balance'])==1200
-    acc=call(f'/api/accounts/{account_id}/withdraw','POST',{'amount':50});assert float(acc['balance'])==1150
+    acc=call(f'/api/accounts/{account_id}/deposit','POST',{'amount':200});assert Decimal(str(acc['balance']))==Decimal('1200')
+    acc=call(f'/api/accounts/{account_id}/withdraw','POST',{'amount':50});assert Decimal(str(acc['balance']))==Decimal('1150')
+    try:
+        call(f'/api/accounts/{account_id}/withdraw','POST',{'amount':1151})
+        raise AssertionError('Overdraft was accepted')
+    except urllib.error.HTTPError as ex:
+        assert ex.code==409, f'Expected 409, got {ex.code}'
+    persisted=call(f'/api/accounts/{account_id}')
+    assert Decimal(str(persisted['balance']))==Decimal('1150')
     ops=call(f'/api/accounts/{account_id}/operations')
     assert len(ops)>=3 and ops[0]['operationType']=='WITHDRAW'
     print('PASS: customer→Feign→ebank→Gateway; create/deposit/withdraw/history',account_id)
