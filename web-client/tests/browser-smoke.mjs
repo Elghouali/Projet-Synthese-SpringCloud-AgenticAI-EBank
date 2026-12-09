@@ -73,7 +73,7 @@ try {
         await page.getByRole('button',{name:'Valider',exact:true}).click();
         assert.equal((await rejected).status(),409);
         await page.locator('.alert.err').waitFor();
-        assert.equal((await row(account.id).locator('.amount').innerText()).replace(/\\s/g,''),'101,00MAD');
+        assert.equal((await row(account.id).locator('.amount').innerText()).replace(/\s/g,''),'101,00MAD');
         console.log('PASS: actual browser create, decimal deposit and rejected overdraft');
       }
       await page.getByRole('button',{name:'Déconnexion',exact:true}).click();
