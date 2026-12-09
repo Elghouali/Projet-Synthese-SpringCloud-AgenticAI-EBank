@@ -4,7 +4,7 @@ import json
 import sys
 import urllib.request
 import urllib.error
-from auth import mcp_token,user_token
+from auth import credit_channel_token,mcp_token,user_token
 TOKEN=None
 
 def exchange(port, method, params=None, session=None, notification=False, version='2025-03-26', token=None):
@@ -47,10 +47,13 @@ def exchange(port, method, params=None, session=None, notification=False, versio
 def main():
     global TOKEN
     client=user_token('amina')
+    credit_channel=credit_channel_token()
     for port in (8081,8082):
-        try: exchange(port,'tools/list',{},token=client)
-        except urllib.error.HTTPError as ex: assert ex.code==403, ex.code
-        else: raise AssertionError('Client reached privileged MCP endpoint')
+        for refused in (client,credit_channel):
+            try: exchange(port,'tools/list',{},token=refused)
+            except urllib.error.HTTPError as ex: assert ex.code==403, ex.code
+            else: raise AssertionError('Unauthorized identity reached privileged MCP endpoint')
+    print('PASS: clients and the credit channel cannot reach the banking MCP servers')
     TOKEN=mcp_token()
     for port,expected,tool in [(8081,{'listCustomers','getCustomer'},'listCustomers'),
                                (8082,{'listBankAccounts','getBankAccount','accountsForCustomer','getAccountOperations'},'listBankAccounts')]:
