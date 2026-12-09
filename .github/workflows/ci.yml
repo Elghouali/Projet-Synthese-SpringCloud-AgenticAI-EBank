@@ -40,6 +40,15 @@ jobs:
       - uses: actions/checkout@v4
       - name: Build and start banking stack
         run: docker compose up --build -d --wait --wait-timeout 300
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - name: Install browser test dependencies
+        working-directory: web-client
+        run: |
+          npm install --no-audit --no-fund
+          npx playwright install --with-deps chromium
       - name: REST integration smoke tests
         run: python3 scripts/smoke_test.py /tmp/ebank-account-id
       - name: Verify database persistence after restart
@@ -50,10 +59,7 @@ jobs:
         run: python3 scripts/test_mcp.py
       - name: Real browser OIDC and role smoke
         working-directory: web-client
-        run: |
-          npm install --no-audit --no-fund
-          npx playwright install --with-deps chromium
-          npm run test:browser
+        run: npm run test:browser
       - name: Collect diagnostics on failure
         if: failure()
         run: |

@@ -6,15 +6,13 @@ V1 : Customer, EBank, Eureka, Config, Gateway, Angular, Spring AI/MCP. PostgreSQ
 
 ## Démarrage reproductible (Windows, Linux, macOS)
 
-Prérequis : Git, Docker Desktop/Engine démarré avec Compose v2 supportant `--wait`, Python 3.10+ ; accès internet lors du premier build. Ports locaux libres : 4200, 8080, 8081, 8082, 8761, 8888, 8180. Utiliser **localhost** et non une adresse IP ou un hôte distant.
+Prérequis : Git, Docker Desktop/Engine démarré avec Compose v2 supportant `--wait`, Python 3.10+ et Node.js 22 pour la validation ; accès internet lors du premier build. Ports locaux libres : 4200, 8080, 8081, 8082, 8761, 8888, 8180. Utiliser **localhost** et non une adresse IP ou un hôte distant.
 
 ```bash
 git clone https://github.com/Elghouali/Projet-Synthese-SpringCloud-AgenticAI-EBank.git
 cd Projet-Synthese-SpringCloud-AgenticAI-EBank
 docker compose up --build -d --wait --wait-timeout 300
 docker compose ps
-python scripts/smoke_test.py
-python scripts/test_mcp.py
 ```
 
 Pour examiner la branche avant fusion : `git switch chore/v2-baseline-readiness` avant Compose. Sous Linux, remplacer `python` par `python3` si nécessaire. Les tests créent des comptes fictifs ; ne pas utiliser de données réelles. Aucun jeton OpenAI n'est requis pour le socle.
@@ -37,7 +35,7 @@ Pour examiner la branche avant fusion : `git switch chore/v2-baseline-readiness`
 
 Ces valeurs publiques sont des fixtures de laboratoire, jamais des secrets de production. Keycloak admin local : admin / local_admin_demo_only (modifiable via KEYCLOAK_ADMIN_PASSWORD avant premier import). Les clients consultent exclusivement leurs données ; seuls les conseillers gèrent les comptes. Le claim customer_id est administré côté Keycloak. Les tests utilisent le véritable parcours OAuth code + PKCE et les API vérifient signature, issuer et audience. Les ports publiés sont limités à loopback ; ce mode HTTP/start-dev n'est pas adapté à un serveur partagé.
 
-### Vérification navigateur (facultative en local, obligatoire en CI)
+### Validation complète (facultative pour lancer, obligatoire avant livraison)
 
 Depuis le dossier racine, une fois Compose démarré :
 
@@ -45,11 +43,15 @@ Depuis le dossier racine, une fois Compose démarré :
 cd web-client
 npm install --no-audit --no-fund
 npx playwright install chromium
+cd ..
+python scripts/smoke_test.py
+python scripts/test_mcp.py
+cd web-client
 npm run test:browser
 cd ..
 ```
 
-Node.js 22 est requis pour cette vérification. Sur Linux, utiliser `npx playwright install --with-deps chromium` si les dépendances système manquent. Le test ouvre Chromium, se connecte comme conseiller puis client, vérifie les réponses REST et la visibilité des actions, puis la déconnexion.
+Node.js 22 est requis pour cette vérification. Sur Linux, utiliser `npx playwright install --with-deps chromium` si les dépendances système manquent. Les scripts REST/MCP obtiennent les jetons utilisateur via Chromium et le véritable parcours Angular/OIDC PKCE (aucun Password Grant). Le scénario navigateur vérifie ensuite l'interface par rôle et la déconnexion. Ne jamais copier les jetons dans les logs.
 
 ## Arrêt et diagnostic
 
