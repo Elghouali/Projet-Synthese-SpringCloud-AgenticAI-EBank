@@ -16,6 +16,9 @@ spring:
       ddl-auto: update
     open-in-view: false
   cloud:
+    loadbalancer:
+      cache:
+        enabled: false
     openfeign:
       client:
         config:
@@ -31,6 +34,7 @@ spring:
         instructions: "Read-only bank account and transaction tools. Never perform money transfers using MCP."
 eureka:
   client:
+    registry-fetch-interval-seconds: 5
     service-url:
       defaultZone: ${EUREKA_URL:http://localhost:8761/eureka/}
   instance:

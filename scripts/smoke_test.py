@@ -20,6 +20,7 @@ def wait(path):
 def main():
     users=wait('/api/customers');assert users,'No seeded customers'
     wait('/api/accounts')
+    print('PASS: customer and account routes ready',flush=True)
     acc=call('/api/accounts','POST',{'customerId':users[0]['id'],'type':'CURRENT','initialBalance':1000})
     account_id=acc['id']
     acc=call(f'/api/accounts/{account_id}/deposit','POST',{'amount':200});assert Decimal(str(acc['balance']))==Decimal('1200')
