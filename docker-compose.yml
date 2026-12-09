@@ -43,7 +43,7 @@ services:
     build: {context: ., args: {MODULE: discovery-service}}
     ports: ["127.0.0.1:8761:8761"]
     healthcheck:
-      test: ["CMD", "curl", "-fsS", "http://localhost:8761/actuator/health"]
+      test: ["CMD", "java", "-cp", "/app", "HealthProbe", "http://localhost:8761/actuator/health"]
       interval: 5s
       timeout: 4s
       retries: 40
@@ -51,7 +51,7 @@ services:
     build: {context: ., args: {MODULE: config-service}}
     ports: ["127.0.0.1:8888:8888"]
     healthcheck:
-      test: ["CMD", "curl", "-fsS", "http://localhost:8888/ebank-service/default"]
+      test: ["CMD", "java", "-cp", "/app", "HealthProbe", "http://localhost:8888/ebank-service/default"]
       interval: 5s
       timeout: 4s
       retries: 40
@@ -73,7 +73,7 @@ services:
       SPRING_DATASOURCE_USERNAME: customer_app
       SPRING_DATASOURCE_PASSWORD: ${CUSTOMER_DB_PASSWORD:-local_customer_demo_only}
     healthcheck:
-      test: ["CMD", "curl", "-fsS", "http://localhost:8081/actuator/health"]
+      test: ["CMD", "java", "-cp", "/app", "HealthProbe", "http://localhost:8081/actuator/health"]
       interval: 5s
       timeout: 4s
       retries: 40
@@ -93,7 +93,7 @@ services:
       SPRING_DATASOURCE_USERNAME: ebank_app
       SPRING_DATASOURCE_PASSWORD: ${EBANK_DB_PASSWORD:-local_ebank_demo_only}
     healthcheck:
-      test: ["CMD", "curl", "-fsS", "http://localhost:8082/actuator/health"]
+      test: ["CMD", "java", "-cp", "/app", "HealthProbe", "http://localhost:8082/actuator/health"]
       interval: 5s
       timeout: 4s
       retries: 40
@@ -108,7 +108,7 @@ services:
       EUREKA_URL: http://discovery-service:8761/eureka/
       CONFIG_SERVER_URL: http://config-service:8888
     healthcheck:
-      test: ["CMD", "curl", "-fsS", "http://localhost:8080/actuator/health"]
+      test: ["CMD", "java", "-cp", "/app", "HealthProbe", "http://localhost:8080/actuator/health"]
       interval: 5s
       timeout: 4s
       retries: 40
