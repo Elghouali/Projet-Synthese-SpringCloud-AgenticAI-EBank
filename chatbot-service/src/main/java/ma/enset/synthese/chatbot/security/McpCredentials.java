@@ -25,7 +25,7 @@ public class McpCredentials {
    this.mapper=mapper;this.tokenUri=URI.create(tokenUrl);this.secret=secret;
  }
  @Bean McpClientCustomizer<HttpClientStreamableHttpTransport.Builder> mcpRequestAuthorization(){
-  return (name,builder)->builder.httpRequestCustomizer(request->request.setHeader("Authorization","Bearer "+accessToken()));
+  return (name,builder)->builder.httpRequestCustomizer((request,method,endpoint,body,context)->request.setHeader("Authorization","Bearer "+accessToken()));
  }
  private synchronized String accessToken(){
   if(token!=null && Instant.now().isBefore(refreshAt))return token;
