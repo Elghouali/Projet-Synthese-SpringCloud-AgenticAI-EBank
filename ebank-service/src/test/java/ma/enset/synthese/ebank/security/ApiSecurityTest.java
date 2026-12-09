@@ -51,7 +51,7 @@ class ApiSecurityTest {
                 org.springframework.http.HttpStatus.CONFLICT,"Idempotency conflict"));
         mvc.perform(post("/api/accounts/a/deposit")
             .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_ADVISOR")))
-            .header("Idempotency-Key","0123456789abcdef")
+            .header("Idempotency-Key",java.util.UUID.randomUUID().toString())
             .contentType("application/json").content("{\"amount\":200}"))
             .andExpect(status().isConflict());
     }

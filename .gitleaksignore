@@ -1,0 +1,2 @@
+# Historical false positive: synthetic Idempotency-Key in a MockMvc test; not a credential.
+996e5e0a3c89434e3dbf39bdf15bab458441565f:ebank-service/src/test/java/ma/enset/synthese/ebank/security/ApiSecurityTest.java:generic-api-key:54
