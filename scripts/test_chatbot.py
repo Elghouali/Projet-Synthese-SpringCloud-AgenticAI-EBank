@@ -26,3 +26,9 @@ os.environ.setdefault('BOT_CLIENT_SECRET','local_bot_demo_only')
 from common import ask_chatbot
 assert ask_chatbot('List customers')=='MCP_FIXTURE_OK'
 print('PASS: JWT chatbot protection, actual Spring AI MCP tool call and bot gateway authentication (model fixture)')
+
+# Simulate a provider failure without changing the real service security or banking data.
+expect_error(503,lambda:call('/api/chat/ask','POST',{'message':'CI_MODEL_FAILURE_PROBE'},token=advisor,base=direct,timeout=60))
+assert isinstance(call('/api/accounts',token=advisor),list)
+assert call('/api/chat/ask','POST',{'message':'List customers'},token=advisor,base=direct,timeout=60)['reply']=='MCP_FIXTURE_OK'
+print('PASS: upstream model failure isolated from banking; next AI request recovers',flush=True)

@@ -43,6 +43,10 @@ class Handler(BaseHTTPRequestHandler):
             results=[m for m in messages if m.get('role')=='tool']
             print('FIXTURE request: messages=%d tools=%d tool_results=%d'%(len(messages),len(tools),len(results)),flush=True)
             stage='select'
+            if any(m.get('role')=='user' and m.get('content')=='CI_MODEL_FAILURE_PROBE' for m in messages):
+                print('FIXTURE deliberate upstream 503',flush=True)
+                self.reply(503,{'error':{'message':'Fixture temporarily unavailable','type':'server_error'}})
+                return
             if results:
                 stage='verify-tool-data'
                 # Require real returned customer data, not a tool error or fabricated completion.

@@ -8,7 +8,7 @@ from auth import user_token
 BASE = 'http://localhost:8080'
 TOKEN = None
 
-def call(path: str, method: str='GET', payload:dict|None=None, token=None, base=BASE, key=None, timeout=12):
+def call(path: str, method: str='GET', payload:dict|None=None, token=None, base=BASE, key=None, timeout=12, exact_money=False):
     data=json.dumps(payload).encode('utf-8') if payload is not None else None
     headers={'Content-Type':'application/json'}
     if method=='POST' and path.startswith('/api/accounts'):
@@ -17,7 +17,7 @@ def call(path: str, method: str='GET', payload:dict|None=None, token=None, base=
     if actual_token: headers['Authorization']='Bearer '+actual_token
     request=urllib.request.Request(base+path,data=data,headers=headers,method=method)
     with urllib.request.urlopen(request,timeout=timeout) as reply:
-        raw=reply.read();return json.loads(raw) if raw else None
+        raw=reply.read();return json.loads(raw,parse_float=Decimal if exact_money else float) if raw else None
 
 def wait(path):
     for _ in range(60):

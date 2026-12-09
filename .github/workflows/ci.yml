@@ -51,6 +51,10 @@ jobs:
           npx playwright install --with-deps chromium
       - name: REST integration smoke tests
         run: python3 scripts/smoke_test.py /tmp/ebank-account-id
+      - name: Transfer atomicity and concurrency tests
+        run: python3 scripts/test_transfers.py
+      - name: Customer outage and recovery tests
+        run: python3 scripts/test_resilience.py
       - name: Verify database persistence after restart
         run: |
           docker compose restart ebank-service

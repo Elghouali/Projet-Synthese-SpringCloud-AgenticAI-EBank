@@ -98,3 +98,11 @@ Voir [audit initial](docs/BASELINE_AUDIT.md), [règles de collaboration](CONTRIB
 ## Fiabilité des écritures
 Les POST de création, dépôt, retrait et virement exigent un en-tête Idempotency-Key (UUID recommandé). Une clé est liée au sujet JWT et à l'empreinte de la commande. Un rejeu identique retourne la réponse initiale ; un contenu différent retourne 409. L'écriture, l'historique et la réponse sont enregistrés dans une transaction unique. Angular conserve la clé des requêtes dont le résultat reste incertain dans la session du navigateur. Dans Postman, renseigner accessToken et générer un UUID différent pour chaque nouvelle commande. Les tests de concurrence vérifient le solde et le nombre d'opérations. Ces changements restent à valider par la CI.
 Référence : https://datatracker.ietf.org/doc/html/draft-ietf-httpapi-idempotency-key-header (Internet-Draft, non RFC ; choix local 409 pour une clé réutilisée avec un autre contenu).
+
+### Tests complémentaires (données fictives, environnement de test uniquement)
+Après installation de Chromium et démarrage du socle, depuis la racine :
+```bash
+python scripts/test_transfers.py
+python scripts/test_resilience.py
+```
+Le second script arrête puis redémarre customer-service : ne jamais le lancer sur une instance partagée. Les tests vérifient la conservation des soldes, l'historique, les rejets, le rollback après échec du crédit, l'idempotence et la reprise de service. La CI simule aussi un HTTP 503 du fournisseur AI et vérifie l'isolation des opérations bancaires. Les tests du modèle réel et de Telegram/Discord restent manuels.
