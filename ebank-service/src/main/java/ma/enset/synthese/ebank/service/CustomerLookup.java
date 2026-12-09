@@ -1,5 +1,6 @@
 package ma.enset.synthese.ebank.service;
 import ma.enset.synthese.ebank.client.CustomerClient;
+import feign.FeignException;
 import org.springframework.cloud.client.circuitbreaker.CircuitBreakerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -12,7 +13,14 @@ public class CustomerLookup {
  public CustomerClient.CustomerView find(Long customerId){
   return breakers.create("customerLookup").run(
     ()->client.find(customerId),
-    ex->{throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,"Customer service unavailable or customer unknown",ex);}
+    ex->{
+      for(Throwable cause=ex;cause!=null;cause=cause.getCause()){
+       if(cause instanceof FeignException f && f.status()==404)
+        throw new ResponseStatusException(HttpStatus.NOT_FOUND,"Customer not found",ex);
+       if(cause==cause.getCause())break;
+      }
+      throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,"Customer service unavailable",ex);
+    }
   );
  }
 }

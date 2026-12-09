@@ -1,4 +1,4 @@
-"""Small authenticated-operator client for the EBank chatbot's REST endpoint."""
+"""Small allowlisted demonstration client (not application authentication) for the EBank chatbot's REST endpoint."""
 from __future__ import annotations
 import json, os, urllib.request, urllib.error
 
@@ -17,5 +17,5 @@ def ask_chatbot(message: str) -> str:
         with urllib.request.urlopen(request, timeout=35) as response:
             result = json.load(response)
             return str(result.get('reply', 'Aucune réponse'))[:3900]
-    except (urllib.error.HTTPError, urllib.error.URLError, TimeoutError, ValueError):
+    except (OSError, urllib.error.HTTPError, urllib.error.URLError, ValueError):
         return 'Service AI momentanément indisponible. Vérifiez le chatbot et les serveurs MCP.'

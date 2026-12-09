@@ -35,6 +35,8 @@ def main() -> None:
                 chat = msg.get('chat', {})
                 chat_id = str(chat.get('id',''))
                 text = str(msg.get('text','')).strip()
+                if chat.get('type') != 'private' or str(msg.get('from', {}).get('id','')) != chat_id:
+                    continue
                 if not chat_id or not text:
                     continue
                 if chat_id not in ALLOWED:
@@ -44,7 +46,7 @@ def main() -> None:
                           if text.startswith('/start') else ask_chatbot(text))
                 telegram('sendMessage', {'chat_id': chat_id, 'text': answer})
         except Exception as exc:
-            print('Telegram error:', type(exc).__name__, str(exc)[:120]); time.sleep(5)
+            print('Telegram error:', type(exc).__name__); time.sleep(5)
 
 if __name__ == '__main__':
     main()

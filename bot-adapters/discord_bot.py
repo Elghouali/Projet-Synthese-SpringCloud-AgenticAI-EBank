@@ -1,6 +1,6 @@
 """Optional Discord client; install `pip install -r bot-adapters/requirements.txt`.
 Requires DISCORD_BOT_TOKEN, DISCORD_ALLOWED_USER_IDS, plus Message Content Intent
-in the Discord Developer Portal. Processes direct messages and @mentions only.
+in the Discord Developer Portal. Processes direct messages only; never sends banking information to public channels.
 """
 from __future__ import annotations
 import asyncio, os, discord
@@ -17,8 +17,7 @@ class BankBot(discord.Client):
         if message.author.bot or not self.user:
             return
         is_dm = isinstance(message.channel, discord.DMChannel)
-        mention = self.user in message.mentions
-        if not is_dm and not mention:
+        if not is_dm:
             return
         if str(message.author.id) not in ALLOWED:
             await message.channel.send('Accès non autorisé.'); return
