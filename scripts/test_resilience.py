@@ -24,7 +24,7 @@ def main():
         assert api.call(path+'/'+existing+'/deposit','POST',{'amount':2},base=base)['balance']=='32.00'
         print('PASS: customer outage rejects account creation without phantom account; existing operations available',flush=True)
     finally:
-        compose('up','-d','--no-deps','--wait','--wait-timeout','90','customer-service')
+        compose('up','-d','--no-deps','--no-build','--pull','never','--wait','--wait-timeout','90','customer-service')
     # Replaying exactly the failed command with its original key is safe after a failed/rolled-back request.
     deadline=time.monotonic()+75
     while True:
