@@ -3,6 +3,8 @@ on:
   push:
     branches: [main]
   pull_request:
+permissions:
+  contents: read
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
@@ -105,3 +107,22 @@ jobs:
       - name: Stop banking stack
         if: always()
         run: OPENAI_API_KEY=fixture-not-a-real-secret docker compose -f docker-compose.yml -f docker-compose.ai.yml -f docker-compose.test-ai.yml down -v --remove-orphans
+
+  package-preview:
+    if: github.event_name == 'pull_request'
+    needs: [backend, angular, security, adapters, integration]
+    permissions:
+      contents: read
+    uses: ./.github/workflows/package-images.yml
+    with:
+      publish: false
+
+  package-publish:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [backend, angular, security, adapters, integration]
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/package-images.yml
+    with:
+      publish: true
