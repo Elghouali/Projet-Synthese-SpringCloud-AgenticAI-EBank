@@ -38,7 +38,7 @@ case "${1:-}" in
     python3 scripts/smoke_test.py /tmp/ebank-package-account-id
     python3 scripts/test_transfers.py
     python3 scripts/test_data_integrity.py
-    python3 scripts/test_resilience.py
+    COMPOSE_FILE=docker-compose.yml:docker-compose.images.yml python3 scripts/test_resilience.py
     "${core[@]}" restart ebank-service
     python3 scripts/check_persistence.py /tmp/ebank-package-account-id
     python3 scripts/test_mcp.py
