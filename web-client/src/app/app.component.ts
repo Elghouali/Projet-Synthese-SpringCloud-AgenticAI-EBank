@@ -3,6 +3,7 @@ import {CommonModule} from '@angular/common';
 import {FormsModule} from '@angular/forms';
 import {HttpClient} from '@angular/common/http';
 import {firstValueFrom} from 'rxjs';
+import {auth,isAdvisor} from './auth';
 
 type Customer = {id:number;name:string;email:string};
 type Account = {id:string;customerId:number;type:'CURRENT'|'SAVINGS';balance:number;createdAt:string};
@@ -17,6 +18,8 @@ export class AppComponent implements OnInit {
  userMessage='';chatMessages:{role:'user'|'assistant';text:string}[]=[];
  processing=false;notice='';error='';chatLoading=false;aiReady=false;
  constructor(private http:HttpClient){}
+ get advisor(){return isAdvisor();}
+ logout(){void auth.logout({redirectUri:'http://localhost:4200/'});}
  ngOnInit(){void this.reload();}
  get totalBalance(){return this.accounts.reduce((a,b)=>a+Number(b.balance),0);}
  get currentCount(){return this.accounts.filter(a=>a.type==='CURRENT').length;}
@@ -38,11 +41,11 @@ export class AppComponent implements OnInit {
   const x=e as {error?:{detail?:string;message?:string;error?:string}};
   this.error=x?.error?.detail||x?.error?.message||x?.error?.error||'Opération échouée. Consultez les logs du service.';
  }
- async addCustomer(){if(this.processing)return;this.processing=true;this.error='';this.notice='';
+ async addCustomer(){if(!this.advisor||this.processing)return;this.processing=true;this.error='';this.notice='';
   try{await firstValueFrom(this.http.post('/api/customers',this.customerForm));this.customerForm={name:'',email:''};this.notice='Client créé.';await this.reload();}
   catch(e){this.fail(e);}finally{this.processing=false;}
  }
- async addAccount(){if(this.processing||this.accountForm.customerId===null)return;this.processing=true;this.error='';this.notice='';
+ async addAccount(){if(!this.advisor||this.processing||this.accountForm.customerId===null)return;this.processing=true;this.error='';this.notice='';
   try{await firstValueFrom(this.http.post('/api/accounts',this.accountForm));this.notice='Compte créé.';await this.reload();}
   catch(e){this.fail(e);}finally{this.processing=false;}
  }
@@ -50,14 +53,14 @@ export class AppComponent implements OnInit {
   try{this.operations=await firstValueFrom(this.http.get<Operation[]>(`/api/accounts/${encodeURIComponent(account.id)}/operations`));}
   catch(e){this.fail(e);}
  }
- async operate(){if(!this.currentAccount||this.processing)return;this.processing=true;this.error='';this.notice='';
+ async operate(){if(!this.advisor||!this.currentAccount||this.processing)return;this.processing=true;this.error='';this.notice='';
   const id=encodeURIComponent(this.currentAccount.id);
   const suffix=this.operationForm.type==='transfer'?'transfer':this.operationForm.type;
   const body=this.operationForm.type==='transfer'?{amount:this.operationForm.amount,destinationAccountId:this.operationForm.destination}:{amount:this.operationForm.amount};
   try{await firstValueFrom(this.http.post(`/api/accounts/${id}/${suffix}`,body));this.notice='Opération validée.';await this.reload();if(this.currentAccount)await this.selectAccount(this.currentAccount);}
   catch(e){this.fail(e);}finally{this.processing=false;}
  }
- async sendMessage(){const message=this.userMessage.trim();if(!message||this.chatLoading)return;this.userMessage='';this.chatLoading=true;this.error='';
+ async sendMessage(){const message=this.userMessage.trim();if(!this.advisor||!message||this.chatLoading)return;this.userMessage='';this.chatLoading=true;this.error='';
   this.chatMessages.push({role:'user',text:message});
   try{const resp=await firstValueFrom(this.http.post<{reply:string}>('/api/chat/ask',{message}));this.chatMessages.push({role:'assistant',text:resp.reply});}
   catch(e){this.chatMessages.push({role:'assistant',text:'Chatbot indisponible. Démarrez le profil AI et configurez une nouvelle clé OpenAI.'});}

@@ -1,6 +1,8 @@
 server:
   port: 8082
 spring:
+  profiles:
+    default: secure
   application:
     name: ebank-service
   config:

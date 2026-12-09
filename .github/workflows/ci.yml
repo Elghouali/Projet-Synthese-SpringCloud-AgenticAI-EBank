@@ -39,7 +39,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Build and start banking stack
-        run: docker compose up --build -d
+        run: docker compose up --build -d --wait --wait-timeout 300
       - name: REST integration smoke tests
         run: python3 scripts/smoke_test.py /tmp/ebank-account-id
       - name: Verify database persistence after restart

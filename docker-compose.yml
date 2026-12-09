@@ -1,4 +1,20 @@
 services:
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.4.7
+    command: ["start-dev", "--import-realm", "--hostname=http://localhost:8180"]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:-local_admin_demo_only}
+      MCP_CLIENT_SECRET: ${MCP_CLIENT_SECRET:-local_mcp_demo_only}
+    ports: ["127.0.0.1:8180:8080"]
+    volumes:
+      - ./infra/keycloak/ebank-realm.json:/opt/keycloak/data/import/ebank-realm.json:ro
+      - keycloak-data:/opt/keycloak/data
+    healthcheck:
+      test: ["CMD", "bash", "-ec", "exec 3<>/dev/tcp/127.0.0.1/8080; printf 'GET /realms/ebank/.well-known/openid-configuration HTTP/1.1\\r\\nHost: localhost:8180\\r\\nConnection: close\\r\\n\\r\\n' >&3; read -r line <&3; [[ \"$line\" == *' 200 '* ]]"]
+      interval: 5s
+      timeout: 5s
+      retries: 60
   customer-db:
     image: postgres:16-alpine
     environment:
@@ -46,10 +62,13 @@ services:
       discovery-service: {condition: service_healthy}
       config-service: {condition: service_healthy}
       customer-db: {condition: service_healthy}
+      keycloak: {condition: service_healthy}
     environment:
+      JWT_ISSUER: http://localhost:8180/realms/ebank
+      JWT_JWKS: http://keycloak:8080/realms/ebank/protocol/openid-connect/certs
       EUREKA_URL: http://discovery-service:8761/eureka/
       CONFIG_SERVER_URL: http://config-service:8888
-      SPRING_PROFILES_ACTIVE: postgres
+      SPRING_PROFILES_ACTIVE: postgres,secure
       SPRING_DATASOURCE_URL: jdbc:postgresql://customer-db:5432/customers
       SPRING_DATASOURCE_USERNAME: customer_app
       SPRING_DATASOURCE_PASSWORD: ${CUSTOMER_DB_PASSWORD:-local_customer_demo_only}
@@ -65,9 +84,11 @@ services:
       customer-service: {condition: service_healthy}
       ebank-db: {condition: service_healthy}
     environment:
+      JWT_ISSUER: http://localhost:8180/realms/ebank
+      JWT_JWKS: http://keycloak:8080/realms/ebank/protocol/openid-connect/certs
       EUREKA_URL: http://discovery-service:8761/eureka/
       CONFIG_SERVER_URL: http://config-service:8888
-      SPRING_PROFILES_ACTIVE: postgres
+      SPRING_PROFILES_ACTIVE: postgres,secure
       SPRING_DATASOURCE_URL: jdbc:postgresql://ebank-db:5432/ebank
       SPRING_DATASOURCE_USERNAME: ebank_app
       SPRING_DATASOURCE_PASSWORD: ${EBANK_DB_PASSWORD:-local_ebank_demo_only}
@@ -82,6 +103,8 @@ services:
     depends_on:
       ebank-service: {condition: service_healthy}
     environment:
+      JWT_ISSUER: http://localhost:8180/realms/ebank
+      JWT_JWKS: http://keycloak:8080/realms/ebank/protocol/openid-connect/certs
       EUREKA_URL: http://discovery-service:8761/eureka/
       CONFIG_SERVER_URL: http://config-service:8888
     healthcheck:
@@ -97,3 +120,4 @@ services:
 volumes:
   customer-data:
   ebank-data:
+  keycloak-data:

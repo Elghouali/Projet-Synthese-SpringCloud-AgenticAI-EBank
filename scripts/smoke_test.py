@@ -3,11 +3,15 @@
 from __future__ import annotations
 import json, sys, time, urllib.error, urllib.request
 from decimal import Decimal
+from auth import user_token
 BASE = 'http://localhost:8080'
+TOKEN = None
 
-def call(path: str, method: str='GET', payload:dict|None=None):
+def call(path: str, method: str='GET', payload:dict|None=None, token=None, base=BASE):
     data=json.dumps(payload).encode('utf-8') if payload is not None else None
-    request=urllib.request.Request(BASE+path,data=data,headers={'Content-Type':'application/json'},method=method)
+    headers={'Content-Type':'application/json'}
+    if token or TOKEN: headers['Authorization']='Bearer '+(token or TOKEN)
+    request=urllib.request.Request(base+path,data=data,headers=headers,method=method)
     with urllib.request.urlopen(request,timeout=12) as reply:
         raw=reply.read();return json.loads(raw) if raw else None
 
@@ -17,11 +21,22 @@ def wait(path):
         except (OSError, urllib.error.URLError, ValueError):time.sleep(3)
     raise RuntimeError('Gateway unavailable: '+path)
 
+def expect_error(code, operation):
+    try: operation()
+    except urllib.error.HTTPError as ex:
+        assert ex.code==code, f'Expected HTTP {code}, got {ex.code}'
+    else: raise AssertionError(f'Expected HTTP {code}')
+
 def main():
-    users=wait('/api/customers');assert users,'No seeded customers'
+    global TOKEN
+    TOKEN=user_token('conseiller')
+    client=user_token('amina')
+    other=user_token('youssef')
+    expect_error(401,lambda:call('/api/accounts',token='invalid'))
+    users=wait('/api/customers');assert {1,2}.issubset({u['id'] for u in users}), 'Missing local demo customer fixtures'
     wait('/api/accounts')
     print('PASS: customer and account routes ready',flush=True)
-    acc=call('/api/accounts','POST',{'customerId':users[0]['id'],'type':'CURRENT','initialBalance':1000})
+    acc=call('/api/accounts','POST',{'customerId':1,'type':'CURRENT','initialBalance':1000})
     account_id=acc['id']
     acc=call(f'/api/accounts/{account_id}/deposit','POST',{'amount':200});assert Decimal(str(acc['balance']))==Decimal('1200')
     acc=call(f'/api/accounts/{account_id}/withdraw','POST',{'amount':50});assert Decimal(str(acc['balance']))==Decimal('1150')
@@ -34,6 +49,14 @@ def main():
     assert Decimal(str(persisted['balance']))==Decimal('1150')
     ops=call(f'/api/accounts/{account_id}/operations')
     assert len(ops)>=3 and ops[0]['operationType']=='WITHDRAW'
+    assert call('/api/accounts/'+account_id,token=client)['id']==account_id
+    expect_error(404,lambda:call('/api/accounts/'+account_id,token=other))
+    expect_error(404,lambda:call('/api/accounts/'+account_id+'/operations',token=other,base='http://localhost:8082'))
+    expect_error(403,lambda:call('/api/accounts/'+account_id+'/deposit','POST',{'amount':1},token=client))
+    expect_error(404,lambda:call('/api/customers/2',token=client,base='http://localhost:8081'))
+    expect_error(403,lambda:call('/api/chat/ask','POST',{'message':'test'},token=client))
+    assert all(a['customerId']==1 for a in call('/api/accounts',token=client))
+    print('PASS: signed Keycloak tokens, ownership, direct-service authorization and write restrictions')
     if len(sys.argv)>1:
         from pathlib import Path
         Path(sys.argv[1]).write_text(account_id,encoding='utf-8')

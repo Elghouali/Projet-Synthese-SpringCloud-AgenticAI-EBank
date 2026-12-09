@@ -3,6 +3,9 @@
 from pathlib import Path
 from decimal import Decimal
 import sys
+import smoke_test
+from auth import user_token
+smoke_test.TOKEN=user_token('conseiller')
 from smoke_test import wait
 
 account_id=Path(sys.argv[1]).read_text(encoding='utf-8').strip()

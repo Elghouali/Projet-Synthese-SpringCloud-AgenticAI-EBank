@@ -1,4 +1,14 @@
 import {bootstrapApplication} from '@angular/platform-browser';
-import {provideHttpClient} from '@angular/common/http';
+import {provideHttpClient,withInterceptors} from '@angular/common/http';
 import {AppComponent} from './app/app.component';
-bootstrapApplication(AppComponent,{providers:[provideHttpClient()]}).catch(console.error);
+import {auth,bearerInterceptor} from './app/auth';
+
+auth.init({onLoad:'login-required',pkceMethod:'S256',checkLoginIframe:false})
+  .then(loggedIn => {
+    if (!loggedIn) return auth.login();
+    return bootstrapApplication(AppComponent,{providers:[provideHttpClient(withInterceptors([bearerInterceptor]))]});
+  })
+  .catch(() => {
+    const root=document.querySelector('app-root');
+    if(root) root.textContent='Connexion Keycloak indisponible. Vérifiez http://localhost:8180 puis actualisez la page.';
+  });

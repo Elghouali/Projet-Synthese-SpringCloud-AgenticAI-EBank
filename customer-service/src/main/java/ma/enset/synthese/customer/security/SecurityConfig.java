@@ -14,11 +14,10 @@ import org.springframework.security.web.SecurityFilterChain;
 import java.util.*;
 
 @Configuration
-@Profile("secure")
 public class SecurityConfig {
     @Bean
-    JwtDecoder jwtDecoder(@Value("${app.security.issuer}") String issuer,
-                          @Value("${app.security.jwk-set-uri}") String jwks,
+    JwtDecoder jwtDecoder(@Value("${JWT_ISSUER:http://localhost:8180/realms/ebank}") String issuer,
+                          @Value("${JWT_JWKS:http://localhost:8180/realms/ebank/protocol/openid-connect/certs}") String jwks,
                           @Value("${app.security.audience:ebank-api}") String audience) {
         NimbusJwtDecoder decoder = NimbusJwtDecoder.withJwkSetUri(jwks).build();
         decoder.setJwtValidator(new DelegatingOAuth2TokenValidator<>(
