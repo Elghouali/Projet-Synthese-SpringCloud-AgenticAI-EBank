@@ -9,8 +9,7 @@ COPY gateway-service ./gateway-service
 COPY chatbot-service ./chatbot-service
 COPY infra/docker/HealthProbe.java ./HealthProbe.java
 RUN javac -d /tmp/health-probe HealthProbe.java
-ARG MODULE
-RUN mvn -B -pl ${MODULE} -am -DskipTests package
+RUN mvn -B -DskipTests package
 FROM eclipse-temurin:21-jre
 # Apply available distribution security updates before dropping privileges.
 # Retry transient mirror sync failures; never continue with failed or stale indexes.
