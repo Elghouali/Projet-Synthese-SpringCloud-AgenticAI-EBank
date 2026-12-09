@@ -1,0 +1,5 @@
+app:
+  security:
+    issuer: ${JWT_ISSUER:http://localhost:8180/realms/ebank}
+    jwk-set-uri: ${JWT_JWKS:http://localhost:8180/realms/ebank/protocol/openid-connect/certs}
+    audience: ${JWT_AUDIENCE:ebank-api}

@@ -7,6 +7,8 @@ import ma.enset.synthese.customer.service.CustomerService;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 import java.util.List;
+import org.springframework.security.core.Authentication;
+import ma.enset.synthese.customer.security.AccessScope;
 
 @RestController
 @RequestMapping("/api/customers")
@@ -20,10 +22,13 @@ public class CustomerController {
         static CustomerView from(Customer c) { return new CustomerView(c.getId(), c.getName(), c.getEmail()); }
     }
 
-    @GetMapping public List<CustomerView> list() {
+    @GetMapping public List<CustomerView> list(Authentication authentication) {
+        Long own = AccessScope.ownCustomer(authentication);
+        if (own != null) return List.of(CustomerView.from(service.get(own)));
         return service.list().stream().map(CustomerView::from).toList();
     }
-    @GetMapping("/{id}") public CustomerView get(@PathVariable Long id) {
+    @GetMapping("/{id}") public CustomerView get(@PathVariable Long id, Authentication authentication) {
+        AccessScope.requireOwn(AccessScope.ownCustomer(authentication), id);
         return CustomerView.from(service.get(id));
     }
     @PostMapping @ResponseStatus(HttpStatus.CREATED)
