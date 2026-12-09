@@ -1,0 +1,14 @@
+# Use alongside docker-compose.yml. Pull images, then run with --no-build.
+services:
+  discovery-service:
+    image: ${EBANK_IMAGE_PREFIX:?Set EBANK_IMAGE_PREFIX}/discovery-service:${EBANK_IMAGE_TAG:?Set EBANK_IMAGE_TAG}
+  config-service:
+    image: ${EBANK_IMAGE_PREFIX:?Set EBANK_IMAGE_PREFIX}/config-service:${EBANK_IMAGE_TAG:?Set EBANK_IMAGE_TAG}
+  gateway-service:
+    image: ${EBANK_IMAGE_PREFIX:?Set EBANK_IMAGE_PREFIX}/gateway-service:${EBANK_IMAGE_TAG:?Set EBANK_IMAGE_TAG}
+  customer-service:
+    image: ${EBANK_IMAGE_PREFIX:?Set EBANK_IMAGE_PREFIX}/customer-service:${EBANK_IMAGE_TAG:?Set EBANK_IMAGE_TAG}
+  ebank-service:
+    image: ${EBANK_IMAGE_PREFIX:?Set EBANK_IMAGE_PREFIX}/ebank-service:${EBANK_IMAGE_TAG:?Set EBANK_IMAGE_TAG}
+  web-client:
+    image: ${EBANK_IMAGE_PREFIX:?Set EBANK_IMAGE_PREFIX}/web-client:${EBANK_IMAGE_TAG:?Set EBANK_IMAGE_TAG}
