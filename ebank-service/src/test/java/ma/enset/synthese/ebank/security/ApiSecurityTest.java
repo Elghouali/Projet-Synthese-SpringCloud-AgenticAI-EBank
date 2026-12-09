@@ -45,6 +45,20 @@ class ApiSecurityTest {
             .andExpect(status().isOk());
         verify(service).list();
     }
+    @Test void idempotencyConflictPreservesHttp409() throws Exception {
+        when(idempotency.execute(anyString(),anyString(),anyList(),any()))
+            .thenThrow(new org.springframework.web.server.ResponseStatusException(
+                org.springframework.http.HttpStatus.CONFLICT,"Idempotency conflict"));
+        mvc.perform(post("/api/accounts/a/deposit")
+            .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_ADVISOR")))
+            .header("Idempotency-Key","0123456789abcdef")
+            .contentType("application/json").content("{\"amount\":200}"))
+            .andExpect(status().isConflict());
+    }
+    @Test void externalErrorEndpointRemainsDenied() throws Exception {
+        mvc.perform(get("/error").with(jwt().authorities(new SimpleGrantedAuthority("ROLE_ADVISOR"))))
+            .andExpect(status().isForbidden());
+    }
     @Test void clientCannotAccessMcp() throws Exception {
         mvc.perform(post("/mcp").with(jwt().authorities(new SimpleGrantedAuthority("ROLE_CLIENT"))))
             .andExpect(status().isForbidden());
