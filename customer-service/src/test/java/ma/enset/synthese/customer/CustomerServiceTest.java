@@ -23,6 +23,15 @@ class CustomerServiceTest {
         when(repository.findById(12L)).thenReturn(Optional.empty());
         assertEquals(HttpStatus.NOT_FOUND, assertThrows(ResponseStatusException.class, () -> service.get(12L)).getStatusCode());
     }
+    @Test void physicalDeletionCannotOrphanAccounts() {
+        when(repository.existsById(1L)).thenReturn(true);
+        assertEquals(HttpStatus.CONFLICT, assertThrows(ResponseStatusException.class, () -> service.delete(1L)).getStatusCode());
+        verify(repository, never()).deleteById(anyLong());
+    }
+    @Test void missingDeletionReturns404() {
+        assertEquals(HttpStatus.NOT_FOUND, assertThrows(ResponseStatusException.class, () -> service.delete(99L)).getStatusCode());
+        verify(repository, never()).deleteById(anyLong());
+    }
     private Customer existingCustomer() { Customer c = mock(Customer.class); when(c.getId()).thenReturn(1L); return c; }
     @Test void duplicateEmailReturnsConflict() {
         Customer existing = existingCustomer();

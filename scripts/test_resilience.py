@@ -21,7 +21,7 @@ def main():
         api.expect_error(503,lambda:api.call(path,'POST',payload,key=key,base=base,timeout=15))
         assert {a['id'] for a in api.call(path,base=base)}==before
         # Existing-account operations don't depend on Customer Service.
-        assert api.call(path+'/'+existing+'/deposit','POST',{'amount':2},base=base)['balance']==32
+        assert api.call(path+'/'+existing+'/deposit','POST',{'amount':2},base=base)['balance']=='32.00'
         print('PASS: customer outage rejects account creation without phantom account; existing operations available',flush=True)
     finally:
         compose('up','-d','--no-deps','--wait','--wait-timeout','90','customer-service')

@@ -27,7 +27,7 @@ public class BankIdempotencyService {
  public BankIdempotencyService(JdbcTemplate jdbc,ObjectMapper mapper,PlatformTransactionManager manager){
   this.jdbc=jdbc;this.mapper=mapper;this.tx=new TransactionTemplate(manager);
  }
- public record AccountResult(String id,Long customerId,AccountType type,BigDecimal balance,Instant createdAt){
+ public record AccountResult(String id,Long customerId,AccountType type,@com.fasterxml.jackson.databind.annotation.JsonSerialize(using=com.fasterxml.jackson.databind.ser.std.ToStringSerializer.class) BigDecimal balance,Instant createdAt){
   static AccountResult from(BankAccount a){return new AccountResult(a.getId(),a.getCustomerId(),a.getType(),a.getBalance(),a.getCreatedAt());}
  }
  private record Stored(String hash,String json){}

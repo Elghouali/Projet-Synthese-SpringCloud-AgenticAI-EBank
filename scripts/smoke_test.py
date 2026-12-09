@@ -52,6 +52,10 @@ def main():
     print('PASS: customer and account routes ready',flush=True)
     acc=call('/api/accounts','POST',{'customerId':1,'type':'CURRENT','initialBalance':1000})
     account_id=acc['id']
+    expect_error(409,lambda:call('/api/customers/1','DELETE'))
+    expect_error(404,lambda:call('/api/customers/99999999','DELETE'))
+    assert call('/api/customers/1')['id']==1 and call('/api/accounts/'+account_id)['customerId']==1
+    print('PASS: customer identity and account preserved on rejected deletion')
     deposit_key=str(uuid.uuid4())
     deposit_path=f'/api/accounts/{account_id}/deposit'
     with ThreadPoolExecutor(max_workers=8) as pool:

@@ -17,5 +17,5 @@ public class AccountOperation {
  }
  public String getId(){return id;}public String getOperationType(){return operationType;}
  public String getSourceId(){return sourceId;}public String getDestinationId(){return destinationId;}
- public BigDecimal getAmount(){return amount;}public Instant getOccurredAt(){return occurredAt;}
+ @com.fasterxml.jackson.databind.annotation.JsonSerialize(using=com.fasterxml.jackson.databind.ser.std.ToStringSerializer.class) public BigDecimal getAmount(){return amount;}public Instant getOccurredAt(){return occurredAt;}
 }

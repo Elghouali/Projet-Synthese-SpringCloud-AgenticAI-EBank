@@ -16,4 +16,5 @@ ARG MODULE
 WORKDIR /app
 COPY --from=builder /tmp/health-probe/HealthProbe.class /app/HealthProbe.class
 COPY --from=builder /src/${MODULE}/target/${MODULE}-1.0.0.jar app.jar
+USER 10001:10001
 ENTRYPOINT ["java","-jar","/app/app.jar"]

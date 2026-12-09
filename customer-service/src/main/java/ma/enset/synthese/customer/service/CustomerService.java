@@ -40,7 +40,8 @@ public class CustomerService {
     public void delete(Long id) {
         if (!repository.existsById(id))
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Customer not found");
-        repository.deleteById(id);
+        // V1 keeps customer identities stable across Keycloak and independent banking DBs.
+        throw new ResponseStatusException(HttpStatus.CONFLICT, "Physical customer deletion is disabled in V1");
     }
     private static String normalize(String email) { return email.trim().toLowerCase(Locale.ROOT); }
     private void checkEmail(String email, Long currentId) {

@@ -86,7 +86,9 @@ flowchart TB
  Keycloak -.-> Gateway & Customer & EBank
  Eureka -.-> Gateway & Customer & EBank
  Config -.-> Gateway & Customer & EBank
- Chatbot -.->|MCP OAuth à intégrer| Customer & EBank
+ Gateway --> Chatbot
+ Chatbot -->|MCP OAuth2 lecture| Customer & EBank
+ Keycloak -.-> Chatbot
 ```
 
 ## Validation et limites
@@ -106,3 +108,6 @@ python scripts/test_transfers.py
 python scripts/test_resilience.py
 ```
 Le second script arrête puis redémarre customer-service : ne jamais le lancer sur une instance partagée. Les tests vérifient la conservation des soldes, l'historique, les rejets, le rollback après échec du crédit, l'idempotence et la reprise de service. La CI simule aussi un HTTP 503 du fournisseur AI et vérifie l'isolation des opérations bancaires. Les tests du modèle réel et de Telegram/Discord restent manuels.
+
+### Contrats V1
+Les montants REST sont renvoyés comme chaînes décimales (ex. `"1150.00"`), les entrées acceptent une chaîne décimale ou un nombre JSON. Angular conserve les centimes en BigInt. La suppression physique d'un client est refusée (409 si présent, 404 absent) afin de préserver ses comptes et son identité Keycloak. Cette restriction est volontaire pour la V1; le cycle de vie distribué complet reste hors périmètre.

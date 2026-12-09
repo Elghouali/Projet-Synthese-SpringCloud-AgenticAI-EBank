@@ -25,6 +25,34 @@ jobs:
         with: {node-version: '22'}
       - run: npm install --no-audit --no-fund
       - run: npm run build
+  lockfile-candidate:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - name: Generate genuine npm lockfile
+        working-directory: web-client
+        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+      - uses: actions/upload-artifact@v4
+        with:
+          name: npm-lockfile-candidate
+          path: web-client/package-lock.json
+      - name: Export candidate for review
+        working-directory: web-client
+        run: |
+          node -e 'const fs=require("fs"),s=JSON.stringify(JSON.parse(fs.readFileSync("package-lock.json","utf8")));for(let i=0;i<s.length;i+=1500)console.log("LOCKCHUNK "+String(i/1500).padStart(5,"0")+" "+s.slice(i,i+1500));console.log("LOCKEND "+s.length)'
+  security:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
+      - name: Scan tracked repository history for secrets (redacted)
+        run: docker run --rm -v "$PWD:/repo:ro" ghcr.io/gitleaks/gitleaks:v8.24.3 git /repo --redact=100 --no-banner --log-opts="--all"
+      - name: Scan dependency manifests for high and critical vulnerabilities
+        if: always()
+        run: docker run --rm -v "$PWD:/repo:ro" aquasec/trivy:0.67.2 fs --scanners vuln --severity HIGH,CRITICAL --exit-code 1 /repo
   adapters:
     runs-on: ubuntu-24.04
     steps:

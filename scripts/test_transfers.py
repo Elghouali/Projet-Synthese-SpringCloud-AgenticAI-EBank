@@ -43,7 +43,9 @@ def main():
     print('PASS: invalid transfers, ownership/role restrictions and insufficient funds leave no changes',flush=True)
     # Receiver overflow happens AFTER sender.withdraw inside the real service transaction.
     full=create(2,'99999999999999999.99')['id']
+    assert api.call('/api/accounts/'+full)['balance']=='99999999999999999.99'
     original_full=history(full)
+    assert original_full[0]['amount']=='99999999999999999.99'
     failed_key=str(uuid4())
     api.expect_error(409,lambda:transfer(a,full,1,failed_key))
     assert balance(a)==Decimal('874.75') and balance(full)==Decimal('99999999999999999.99')

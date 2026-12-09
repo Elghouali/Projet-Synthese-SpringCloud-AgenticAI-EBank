@@ -17,7 +17,7 @@ public class BankAccount {
   this.id=UUID.randomUUID().toString();this.customerId=customerId;this.type=type;this.balance=initialBalance.setScale(2);this.createdAt=Instant.now();
  }
  public String getId(){return id;} public Long getCustomerId(){return customerId;}
- public AccountType getType(){return type;} public BigDecimal getBalance(){return balance;}
+ public AccountType getType(){return type;} @com.fasterxml.jackson.databind.annotation.JsonSerialize(using=com.fasterxml.jackson.databind.ser.std.ToStringSerializer.class) public BigDecimal getBalance(){return balance;}
  public Instant getCreatedAt(){return createdAt;}
  public void deposit(BigDecimal amount){requirePositive(amount);BigDecimal next=balance.add(amount);if(!validMoney(next))throw new IllegalArgumentException("Balance exceeds supported precision");balance=next.setScale(2);}
  public void withdraw(BigDecimal amount){requirePositive(amount);if(balance.compareTo(amount)<0)throw new IllegalArgumentException("Insufficient funds");balance=balance.subtract(amount).setScale(2);}
