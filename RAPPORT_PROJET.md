@@ -2,7 +2,7 @@
 
 **Université Hassan II — ENSET Mohammedia**  
 **Enseignant :** Mohamed YOUSSFI  
-**Étudiant :** [Nom à compléter]  
+**Étudiant :** Elghouali Zakariae  
 **Année :** 2026–2027  
 **Projet :** EBank — Spring Boot, Spring Cloud, OpenFeign, Resilience4j, MCP et Spring AI
 
@@ -10,7 +10,7 @@
 
 Le projet vise à mettre en place un système bancaire pédagogique à base de microservices. Il propose la gestion des clients, des comptes et des opérations bancaires, puis une couche d'agent conversationnel basée sur Spring AI, capable de consulter les données des microservices via MCP Streamable HTTP. Les interfaces REST, Angular, Telegram et Discord montrent plusieurs points d'accès à la même plateforme.
 
-**Statut à la rédaction :** code source préparé ; compilation Maven/Angular et exécution de l'architecture intégrée **non vérifiées**. Les résultats ci-dessous sont des *critères de réussite attendus*, pas des preuves d'exécution. Les captures doivent provenir de l'environnement réel.
+**Statut :** socle 1efb490 validé en CI (5/5), [preuves](https://github.com/Elghouali/Projet-Synthese-SpringCloud-AgenticAI-EBank/actions/runs/48331311541). Les captures manuelles et essais des services externes restent à réaliser. Les modifications ultérieures doivent repasser la CI.
 
 ## 1. Analyse du besoin et architecture
 
@@ -18,17 +18,20 @@ Le sujet Google Classroom comporte **Partie 1 : backend distribué** et **Partie
 
 ```mermaid
 flowchart LR
- Angular --> Gateway
+ Angular -->|OIDC PKCE| Keycloak
+ Angular -->|JWT| Gateway
  REST --> Gateway
  Gateway --> Customer
  Gateway --> EBank
  Gateway --> Chatbot
  EBank -->|Feign + circuit breaker| Customer
- Customer -->|MCP Streamable| Chatbot
- EBank -->|MCP Streamable| Chatbot
+ Chatbot -->|MCP OAuth2| Customer & EBank
+ Customer --> CDB[(PostgreSQL)]
+ EBank --> BDB[(PostgreSQL)]
+ Keycloak -.-> Gateway & Customer & EBank & Chatbot
  Chatbot --> LLM
- Telegram -->|REST| Chatbot
- Discord -->|REST| Chatbot
+ Telegram -->|REST JWT| Gateway
+ Discord -->|REST JWT| Gateway
  Eureka -.-> Gateway & EBank & Customer & Chatbot
  Config -.-> Gateway & EBank & Customer & Chatbot
 ```
@@ -37,7 +40,7 @@ flowchart LR
 
 | Technologie | Rôle |
 |---|---|
-| Spring Boot / JPA / H2 | Microservices et persistance de démonstration |
+| Spring Boot / JPA / PostgreSQL / Flyway | Microservices et persistance de démonstration |
 | Eureka Discovery | Découverte par nom logique des instances |
 | Spring Cloud Gateway | Routage `/api` vers les microservices |
 | OpenFeign | Communication REST déclarative EBank → Customer |
@@ -52,9 +55,9 @@ flowchart LR
 
 ### 2.1 Customer Service
 
-Création d'une entité `Customer(id,name,email)`, `CustomerRepository` et contrôleur REST pour lister, lire, créer, modifier et supprimer un client. Base H2 indépendante. Deux clients fictifs sont insérés au démarrage pour le scénario de démonstration.
+Création d'une entité `Customer(id,name,email)`, `CustomerRepository` et contrôleur REST pour lister, lire, créer, modifier un client. La suppression physique est refusée pour préserver les références inter-services. Base PostgreSQL indépendante; H2 réservé au profil de développement/test. Deux clients fictifs sont insérés au démarrage pour le scénario de démonstration.
 
-**Preuve requise :** capture Swagger UI sur `localhost:8081` et Postman `GET /api/customers`.
+**Preuve requise :** capture de la réponse API authentifiée dans Postman `GET /api/customers`.
 
 ### 2.2 EBank Service
 
@@ -108,34 +111,32 @@ Le client Angular présente une vue générale, un annuaire de clients, le catal
 
 ## 4. Sécurité et limites
 
-1. Le projet utilise des clients et comptes **fictifs**, sans authentification bancaire ; il ne doit jamais servir à gérer de vrais fonds.
-2. Les outils MCP sont intentionnellement **read-only**, pour éviter de modifier les comptes à partir d'un message non authentifié.
-3. Les bots Telegram et Discord ne fonctionnent qu'avec des allowlists de chat/user IDs ; leurs tokens ne sont jamais enregistrés dans Git.
-4. L'exemple de clé OpenAI publié dans Classroom est **compromis** et doit être révoqué, jamais repris.
-5. Les données H2 sont en mémoire. Pour production, préférer une base persistante, migrations, audit immuable, authentification OAuth2/Keycloak, autorisation par propriétaire, chiffrement, observabilité et idempotence métier.
-6. Dans cette implémentation, une erreur métier (client inconnu) est traitée par le circuit breaker comme indisponibilité ; l'amélioration naturelle serait de distinguer 404 métier et pannes réseau.
+1. Données fictives uniquement. Keycloak OIDC PKCE, JWT signé, issuer/audience, rôles CLIENT/ADVISOR et ownership côté services.
+2. MCP en lecture seule réservé à MCP_SERVICE; chatbot conseiller/BOT_ADAPTER. Aucun outil d'écriture bancaire exposé au LLM.
+3. Les bots sont réservés aux opérateurs autorisés. Aucun jeton réel dans Git; toute clé historiquement exposée hors dépôt doit être révoquée par son propriétaire.
+4. PostgreSQL séparé, Flyway, BigDecimal et idempotence transactionnelle. Montants JSON décimaux sous forme de chaînes.
+5. Les clients inconnus sont distingués des pannes Customer (404 / 503); les scénarios ont été vérifiés en CI.
+6. Gitleaks et Trivy validés sur le socle 1efb490, dans le périmètre du scan. Une exception Gitleaks précise concerne un UUID de test synthétique. Le mode HTTP localhost et Keycloak start-dev sont réservés au laboratoire.
 
 ## 5. Plan de test et preuves à compléter
 
 | Test | Critère d'acceptation | Résultat réel |
 |---|---|---|
-| Maven `clean verify` | Build et tests verts | **Non exécuté** |
-| Angular `npm run build` | Build terminé sans erreur | **Non exécuté** |
-| Eureka :8761 | Instances présentes | **Non vérifié** |
-| Config Server :8888 | JSON des propriétés affiché | **Non vérifié** |
-| Customer REST | CRUD correct | **Non vérifié** |
-| EBank REST | 1000+200−50=1150 | **Non vérifié** |
-| OpenFeign | Client résolu | **Non vérifié** |
-| Resilience4j | Erreur contrôlée si service absent | **Non vérifié** |
-| MCP Inspector | 2 serveurs et outils disponibles | **Non vérifié** |
-| Spring AI REST | Réponses fondées sur outils MCP | **Non vérifié** |
-| Angular | Parcours client et compte | **Non vérifié** |
-| Telegram | Message / réponse réelle | **Non vérifié** |
-| Discord | Message / réponse réelle | **Non vérifié** |
+| Maven `clean verify` | Build et tests verts | Validé CI |
+| Angular `npm run build` | Build terminé sans erreur | Validé CI Angular 21 |
+| Eureka / Config | Stack prête et routes disponibles | Validé indirectement via Compose et REST; captures manuelles à faire |
+| Customer REST | Création/lecture et autorisation; suppression physique refusée | Validé CI sur scénarios couverts |
+| EBank REST | 1000+200−50=1150, concurrence et rollback | Validé CI |
+| OpenFeign / Resilience4j | Client résolu, panne et reprise | Validé CI |
+| MCP | Initialisation, liste et appel réel de chaque serveur | Validé par script |
+| Spring AI REST | Aller-retour MCP et panne du fournisseur | Validé avec modèle simulé |
+| Angular | Connexion OIDC, rôles, historique, montant exact | Validé CI |
+| DevSecOps | Gitleaks, Trivy HIGH/CRITICAL | Validé CI dans le périmètre |
+| Telegram / Discord | Message / réponse réelle | Non vérifié manuellement |
 
 ## 6. Conclusion
 
-L'architecture sépare les responsabilités métier et l'agent IA ; Eureka et Gateway facilitent le découplage, OpenFeign fournit des appels inter-services et MCP évite de coupler le LLM aux APIs internes. Les prochaines étapes consistent à exécuter l'ensemble, corriger tout problème remonté par Maven/Docker, capturer les preuves et compléter les résultats du rapport.
+L'architecture sépare les responsabilités métier et l'agent IA ; Eureka et Gateway facilitent le découplage, OpenFeign fournit des appels inter-services et MCP évite de coupler le LLM aux APIs internes. Le socle est validé automatiquement. Les prochaines étapes sont la validation des dernières corrections, les captures locales, la revue, le packaging et la release; les essais des fournisseurs externes restent manuels.
 
 ## Références
 

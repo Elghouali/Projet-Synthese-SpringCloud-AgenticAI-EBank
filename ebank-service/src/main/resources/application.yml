@@ -1,10 +1,14 @@
 server:
   port: 8082
 spring:
+  profiles:
+    default: secure
   application:
     name: ebank-service
   config:
     import: "optional:configserver:${CONFIG_SERVER_URL:http://localhost:8888}"
+  flyway:
+    enabled: false
   datasource:
     url: "jdbc:h2:mem:ebank;DB_CLOSE_DELAY=-1"
     driver-class-name: org.h2.Driver
@@ -14,6 +18,9 @@ spring:
       ddl-auto: update
     open-in-view: false
   cloud:
+    loadbalancer:
+      cache:
+        enabled: false
     openfeign:
       client:
         config:
@@ -29,6 +36,7 @@ spring:
         instructions: "Read-only bank account and transaction tools. Never perform money transfers using MCP."
 eureka:
   client:
+    registry-fetch-interval-seconds: 5
     service-url:
       defaultZone: ${EUREKA_URL:http://localhost:8761/eureka/}
   instance:

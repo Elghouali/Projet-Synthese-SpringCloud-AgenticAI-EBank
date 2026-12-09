@@ -11,6 +11,18 @@
     {
       "key": "accountId",
       "value": "PASTE_CREATED_ACCOUNT_UUID"
+    },
+    {
+      "key": "accessToken",
+      "value": ""
+    },
+    {
+      "key": "idempotencyKey",
+      "value": ""
+    },
+    {
+      "key": "destinationAccountId",
+      "value": "PASTE_DESTINATION_UUID"
     }
   ],
   "item": [
@@ -30,12 +42,17 @@
           {
             "key": "Content-Type",
             "value": "application/json"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{idempotencyKey}}"
           }
         ],
         "body": {
           "mode": "raw",
           "raw": "{\"customerId\":1,\"type\":\"CURRENT\",\"initialBalance\":1000}"
-        }
+        },
+        "description": "Use a new random UUID for each distinct command; reuse it only to retry that command."
       }
     },
     {
@@ -54,12 +71,17 @@
           {
             "key": "Content-Type",
             "value": "application/json"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{idempotencyKey}}"
           }
         ],
         "body": {
           "mode": "raw",
           "raw": "{\"amount\":200}"
-        }
+        },
+        "description": "Use a new random UUID for each distinct command; reuse it only to retry that command."
       }
     },
     {
@@ -71,12 +93,39 @@
           {
             "key": "Content-Type",
             "value": "application/json"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{idempotencyKey}}"
           }
         ],
         "body": {
           "mode": "raw",
           "raw": "{\"amount\":50}"
-        }
+        },
+        "description": "Use a new random UUID for each distinct command; reuse it only to retry that command."
+      }
+    },
+    {
+      "name": "Transfer",
+      "request": {
+        "method": "POST",
+        "url": "{{gateway}}/api/accounts/{{accountId}}/transfer",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{idempotencyKey}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"destinationAccountId\":\"{{destinationAccountId}}\",\"amount\":\"125.25\"}"
+        },
+        "description": "New UUID for a new command; keep same UUID for exact retry."
       }
     },
     {
@@ -103,5 +152,15 @@
         }
       }
     }
-  ]
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{accessToken}}",
+        "type": "string"
+      }
+    ]
+  }
 }

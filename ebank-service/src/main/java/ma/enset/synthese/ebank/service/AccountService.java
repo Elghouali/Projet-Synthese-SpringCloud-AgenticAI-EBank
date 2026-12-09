@@ -2,6 +2,7 @@ package ma.enset.synthese.ebank.service;
 import ma.enset.synthese.ebank.domain.*;
 import ma.enset.synthese.ebank.repo.*;
 import org.springframework.http.HttpStatus;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
@@ -12,6 +13,7 @@ public class AccountService {
  private final AccountRepository accounts;
  private final OperationRepository operations;
  private final CustomerLookup customers;
+ @Value("${app.banking.max-transfer:50000}") private BigDecimal maxTransfer;
  public AccountService(AccountRepository accounts,OperationRepository operations,CustomerLookup customers){
   this.accounts=accounts;this.operations=operations;this.customers=customers;
  }
@@ -35,6 +37,7 @@ public class AccountService {
  @Transactional public BankAccount transfer(String source,String destination,BigDecimal amount){
   if(source.equals(destination))throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Source and destination must differ");
   try{BankAccount.requirePositive(amount);}catch(IllegalArgumentException ex){throw new ResponseStatusException(HttpStatus.BAD_REQUEST,ex.getMessage());}
+  if(amount.compareTo(maxTransfer)>0)throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Transfer exceeds configured limit");
   // Acquire locks in deterministic order to reduce deadlocks between concurrent transfers.
   BankAccount first=locked(source.compareTo(destination)<0?source:destination);
   BankAccount second=locked(source.compareTo(destination)<0?destination:source);

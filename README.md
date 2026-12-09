@@ -1,182 +1,119 @@
-# Projet de synthèse — Spring Boot · Spring Cloud · Agentic AI · MCP
+# E-Bank — Spring Cloud · Angular · MCP
 
-**Academic case study · Java 21 · Spring Cloud · Spring AI · MCP · Angular**
+**ENSET Mohammedia — Pr. Mohamed YOUSSFI — projet pédagogique, données fictives uniquement.**
 
-> **English overview for reviewers:** A distributed banking-services learning project covering service discovery, API gateway routing, resilient service-to-service communication, and a read-only AI assistant integrated through Model Context Protocol (MCP). The repository documents implemented components, architecture, and limitations; it is **not a production banking platform** and integrated runtime tests remain to be completed locally.
+V1 : Customer, EBank, Eureka, Config, Gateway, Angular, Spring AI/MCP. PostgreSQL/Flyway, Keycloak et Angular 21 validés en CI sur le socle 1efb490; les modifications suivantes nécessitent une nouvelle validation. Le crédit, Kafka et Analytics sont réservés à la V2 en groupe.
 
-[![Java](https://img.shields.io/badge/Java-21-ED8B00?logo=openjdk&logoColor=white)](https://openjdk.org/)
-[![Spring](https://img.shields.io/badge/Spring_Cloud-Microservices-6DB33F?logo=spring&logoColor=white)](https://spring.io/projects/spring-cloud)
-[![MCP](https://img.shields.io/badge/MCP-AI_Tools-5B5BD6)](https://modelcontextprotocol.io/)
+## Démarrage reproductible (Windows, Linux, macOS)
 
+Prérequis : Git, Docker Desktop/Engine démarré avec Compose v2 supportant `--wait`, Python 3.10+ et Node.js 22 pour la validation ; accès internet lors du premier build. Ports locaux libres : 4200, 8080, 8081, 8082, 8761, 8888, 8180. Utiliser **localhost** et non une adresse IP ou un hôte distant.
 
-**ENSET Mohammedia · Systèmes Distribués et DevOps · Enseignant : Mohamed YOUSSFI · II-BDCC3**
+```bash
+git clone https://github.com/Elghouali/Projet-Synthese-SpringCloud-AgenticAI-EBank.git
+cd Projet-Synthese-SpringCloud-AgenticAI-EBank
+docker compose up --build -d --wait --wait-timeout 300
+docker compose ps
+```
 
-Cette réalisation suit l'énoncé **« Projet - Systèmes Distribués »** fourni dans Google Classroom et son PDF **« Projet de synthèse Spring Boot, Spring Cloud, Agentic AI »**. Elle reprend l'architecture demandée (Customer Service, EBank Service, OpenFeign, Resilience4j, Spring Cloud Gateway, Discovery, Configuration, Spring AI, MCP Streamable HTTP et clients REST/Angular/Telegram/Discord) dans un code indépendant des vidéos.
+Pour examiner la branche avant fusion : `git switch chore/v2-baseline-readiness` avant Compose. Sous Linux, remplacer `python` par `python3` si nécessaire. Les tests créent des comptes fictifs ; ne pas utiliser de données réelles. Aucun jeton OpenAI n'est requis pour le socle.
 
-> **État : code et configuration préparés. Le build Java et Angular et l'exécution de tous les services n'ont pas pu être réalisés dans l'environnement de préparation. Les résultats et captures réels doivent être obtenus localement avant remise.**
->
-> **Sécurité importante : la clé OpenAI visible dans la capture Classroom est exposée. Elle doit être révoquée, et une nouvelle clé doit rester uniquement dans `.env` ou des variables d'environnement locales. Aucune clé n'est incluse dans ce projet.**
->
-> Les comptes, soldes et opérations sont **strictement pédagogiques**. Aucun mécanisme de connexion/autorisation bancaire n'est fourni. Ne connectez jamais de vrais comptes ni des données personnelles réelles à l'API ou aux bots.
+| URL | Fonction |
+|---|---|
+| http://localhost:4200 | Angular / connexion OIDC PKCE |
+| http://localhost:8180 | Keycloak |
+| http://localhost:8080 | Gateway (Bearer JWT requis) |
+| http://localhost:8761 | Eureka |
+| http://localhost:8888/ebank-service/default | Config Server |
 
-## 1 — Architecture
+### Comptes locaux fictifs
+
+| Identifiant | Rôle | Mot de passe |
+|---|---|---|
+| conseiller | ADVISOR, gestion des comptes | EbankDemo-2026! |
+| amina | CLIENT, client 1 | EbankDemo-2026! |
+| youssef | CLIENT, client 2 | EbankDemo-2026! |
+
+Ces valeurs publiques sont des fixtures de laboratoire, jamais des secrets de production. Keycloak admin local : admin / local_admin_demo_only (modifiable via KEYCLOAK_ADMIN_PASSWORD avant premier import). Les clients consultent exclusivement leurs données ; seuls les conseillers gèrent les comptes. Le claim customer_id est administré côté Keycloak. Les tests utilisent le véritable parcours OAuth code + PKCE et les API vérifient signature, issuer et audience. Les ports publiés sont limités à loopback ; ce mode HTTP/start-dev n'est pas adapté à un serveur partagé.
+
+### Validation complète (facultative pour lancer, obligatoire avant livraison)
+
+Depuis le dossier racine, une fois Compose démarré :
+
+```bash
+cd web-client
+npm ci --no-audit --no-fund
+npx playwright install chromium
+cd ..
+python scripts/smoke_test.py
+python scripts/test_transfers.py
+python scripts/test_data_integrity.py
+python scripts/test_mcp.py
+cd web-client
+npm run test:browser
+cd ..
+```
+
+Node.js 22 est requis pour cette vérification. Sur Linux, utiliser `npx playwright install --with-deps chromium` si les dépendances système manquent. Les scripts REST/MCP obtiennent les jetons utilisateur via Chromium et le véritable parcours Angular/OIDC PKCE (aucun Password Grant). Le scénario navigateur vérifie ensuite l'interface par rôle et la déconnexion. Ne jamais copier les jetons dans les logs.
+
+## Arrêt et diagnostic
+
+```bash
+docker compose logs --tail=100 keycloak customer-service ebank-service gateway-service
+docker compose down
+```
+
+Les volumes PostgreSQL et Keycloak persistent. `docker compose down -v` efface **toutes** les données de cette pile : seulement pour réinitialiser volontairement un environnement fictif. L'import du realm ne remplace pas un realm existant ; conserver les données ou effectuer une migration explicite. Pour une installation propre, utiliser des volumes neufs. Ne jamais relancer automatiquement une écriture bancaire après un timeout.
+
+## AI / Telegram / Discord
+
+Les outils MCP de lecture sont protégés par MCP_SERVICE. Le chatbot utilise OAuth2 client_credentials avec renouvellement de jeton. L'accès au chatbot est réservé au conseiller et au rôle technique BOT_ADAPTER, distinct des droits bancaires. Les bots V1 sont réservés aux opérateurs de démonstration autorisés (pas de liaison client Telegram V2).
+
+Pour activer le modèle réel, créer .env depuis .env.example, remplacer OPENAI_API_KEY par une clé personnelle valide, puis :
+```bash
+docker compose -f docker-compose.yml -f docker-compose.ai.yml up --build -d --wait --wait-timeout 300
+```
+Voir [adaptateurs](bot-adapters/README.md). En CI, le modèle est remplacé par une fixture déterministe OpenAI-compatible qui exige un vrai appel MCP. Cela ne valide pas la qualité du modèle réel ni les livraisons Telegram/Discord externes. Les nouveaux clients Keycloak nécessitent un realm neuf ou une migration explicite ; l'import ne remplace pas les realms existants. Les clés réelles restent hors Git.
+
+## Architecture
 
 ```mermaid
 flowchart TB
- UI[Angular 4200] --> GW[Spring Cloud Gateway 8080]
- REST[Postman / Swagger] --> GW
- GW --> CUSTOMER[Customer Service 8081]
- GW --> BANK[EBank Service 8082]
- GW --> CHAT[Spring AI Chatbot 8083]
- BANK -->|OpenFeign + Resilience4j| CUSTOMER
- CUSTOMER --> CDB[(H2 clients)]
- BANK --> BDB[(H2 comptes + opérations)]
- CUSTOMER -->|MCP Streamable HTTP :8081/mcp| CHAT
- BANK -->|MCP Streamable HTTP :8082/mcp| CHAT
- CHAT --> LLM[LLM OpenAI via clé personnelle]
- TG[Telegram Bot] -->|REST| CHAT
- DC[Discord Bot] -->|REST| CHAT
- DISC[Eureka Discovery 8761] -.-> GW & BANK & CUSTOMER & CHAT
- CFG[Spring Config Server 8888] -.-> GW & BANK & CUSTOMER & CHAT
+ Angular -->|OIDC PKCE| Keycloak
+ Angular -->|JWT| Gateway
+ Gateway --> Customer
+ Gateway --> EBank
+ EBank -->|Feign / JWT| Customer
+ Customer --> CDB[(PostgreSQL Customer)]
+ EBank --> BDB[(PostgreSQL EBank)]
+ Keycloak -.-> Gateway & Customer & EBank
+ Eureka -.-> Gateway & Customer & EBank
+ Config -.-> Gateway & Customer & EBank
+ Gateway --> Chatbot
+ Chatbot -->|MCP OAuth2 lecture| Customer & EBank
+ Keycloak -.-> Chatbot
 ```
 
-**L'agent n'a que des outils MCP de lecture.** Les écritures bancaires (dépôt, retrait, virement) passent par la couche REST directe et sont protégées par des validations. Un véritable service bancaire exigerait authentification, autorisations par utilisateur, audit sécurisé, idempotence et persistance production.
+## Validation et limites
 
-## 2 — Correspondance avec le travail demandé
+`mvn -B clean verify` et `npm run build` depuis web-client sont les checks de compilation. La CI exécute les mêmes commandes Compose et scripts REST/MCP, plus une vérification de persistance après redémarrage. La validation du dernier commit reste requise ; la CI ne garantit pas le fonctionnement sur toutes les configurations matérielles ni la disponibilité d'API externes.
 
-| Consigne du professeur | Livrable |
-|---|---|
-| Partie 1 : Customer Service | `customer-service` — JPA/H2, CRUD REST, 2 données de démo, Swagger, MCP |
-| Partie 1 : EBank Service | `ebank-service` — comptes courant/épargne, soldes, dépôts, retraits, virements, opérations |
-| Communication OpenFeign | `CustomerClient` + `CustomerLookup` entre EBank et Customer |
-| Fault Tolerance Resilience4j | `CircuitBreakerFactory` + configuration `customerLookup`; **erreur contrôlée**, pas de faux client |
-| Spring Cloud Gateway | `gateway-service` — routage `lb://` vers les services |
-| Discovery Service | `discovery-service` — Eureka sur `8761` |
-| Tests REST Postman et Swagger | Collection sous `postman/`, Swagger `/swagger-ui/index.html` sur Customer/EBank |
-| Partie 2 : Spring AI chatbot | `chatbot-service` — ChatClient avec modèle OpenAI via environnement |
-| Exposer microservices via MCP | Tools read-only dans `customer-service` et `ebank-service`, transport Streamable HTTP `/mcp` |
-| Tester via MCP client | Client Spring AI et script de contrôle `scripts/test_mcp.py` |
-| Connecter le chatbot via MCP | `chatbot-service` MCP client → deux serveurs MCP |
-| Tester chatbot via REST | POST `http://localhost:8083/api/chat/ask` ou Gateway `/api/chat/ask` |
-| Tester Telegram | `bot-adapters/telegram_bot.py`, token et allowlist requis |
-| Tester Discord | `bot-adapters/discord_bot.py`, token et allowlist requis |
-| Client Angular montré dans l'architecture | `web-client` : dashboard, clients, comptes, opérations, chat |
-| Configuration Service (diagramme PDF) | `config-service` avec repo `classpath:/config-repo` |
+Voir [audit initial](docs/BASELINE_AUDIT.md), [règles de collaboration](CONTRIBUTING.md) et [rapport](RAPPORT_PROJET.md). Sources pédagogiques : cours ENSET, Pr. Mohamed YOUSSFI, projet de synthèse Systèmes Distribués. Aucune fonctionnalité crédit/Kafka V2 n'est implémentée ici.
 
-### Versioning
+## Fiabilité des écritures
+Les POST de création, dépôt, retrait et virement exigent un en-tête Idempotency-Key (UUID recommandé). Une clé est liée au sujet JWT et à l'empreinte de la commande. Un rejeu identique retourne la réponse initiale ; un contenu différent retourne 409. L'écriture, l'historique et la réponse sont enregistrés dans une transaction unique. Angular conserve la clé des requêtes dont le résultat reste incertain dans la session du navigateur. Dans Postman, renseigner accessToken et générer un UUID différent pour chaque nouvelle commande. Les tests de concurrence vérifient le solde et le nombre d'opérations. Ces scénarios ont été validés sur le socle 1efb490; la dernière CI doit rester verte.
+Référence : https://datatracker.ietf.org/doc/html/draft-ietf-httpapi-idempotency-key-header (Internet-Draft, non RFC ; choix local 409 pour une clé réutilisée avec un autre contenu).
 
-- Java **21**, Spring Boot **3.5.15**, Spring Cloud **2025.0.1**, Spring AI **1.1.8** (choisis pour une compatibilité Boot 3.5).
-- H2, Spring Data JPA, OpenFeign, Resilience4j, Spring Cloud Gateway, Eureka, Spring Cloud Config, Swagger/OpenAPI (springdoc 2.8.15), Angular 19.
-- Le chatbot nécessite une clé **OpenAI neuve et valide**, un compte disposant de l'accès API et de la facturation configurée si requise.
-
-## 3 — Démarrage simple sans clé OpenAI
-
-Depuis le dossier racine du projet, avec Docker Desktop démarré :
-
+### Tests complémentaires (données fictives, environnement de test uniquement)
+Après installation de Chromium et démarrage du socle, depuis la racine :
 ```bash
-docker compose up --build -d
+python scripts/test_transfers.py
+python scripts/test_resilience.py
 ```
+Le second script arrête puis redémarre customer-service : ne jamais le lancer sur une instance partagée. Les tests vérifient la conservation des soldes, l'historique, les rejets, le rollback après échec du crédit, l'idempotence et la reprise de service. La CI simule aussi un HTTP 503 du fournisseur AI et vérifie l'isolation des opérations bancaires. Les tests du modèle réel et de Telegram/Discord restent manuels.
 
-**Le chatbot ne fait pas partie du compose par défaut.** Ceci permet de tester la première partie du projet sans aucun secret.
+### Contrats V1
+Les montants REST sont renvoyés comme chaînes décimales (ex. `"1150.00"`), les entrées acceptent une chaîne décimale ou un nombre JSON. Angular conserve les centimes en BigInt. La suppression physique d'un client est refusée (409 si présent, 404 absent) afin de préserver ses comptes et son identité Keycloak. Cette restriction est volontaire pour la V1; le cycle de vie distribué complet reste hors périmètre.
 
-Après le temps d'enregistrement Eureka, ouvrir :
-
-| Composant | Adresse |
-|---|---|
-| Angular | http://localhost:4200 |
-| Eureka | http://localhost:8761 |
-| Gateway API comptes | http://localhost:8080/api/accounts |
-| Gateway API clients | http://localhost:8080/api/customers |
-| Swagger Customer | http://localhost:8081/swagger-ui/index.html |
-| Swagger EBank | http://localhost:8082/swagger-ui/index.html |
-| Spring Cloud Config | http://localhost:8888/ebank-service/default |
-| Customer MCP | http://localhost:8081/mcp (MCP POST, **pas** une page HTML) |
-| EBank MCP | http://localhost:8082/mcp (MCP POST, **pas** une page HTML) |
-
-Pour contrôler :
-
-```bash
-docker compose ps
-python scripts/smoke_test.py
-python scripts/test_mcp.py
-```
-
-Le script MCP est un test de protocole de base (certaines révisions MCP nécessitent un échange de notification `initialized` avant `tools/list`). Pour un test interactif complet, utiliser **MCP Inspector** ou le client Java du service Chatbot.
-
-**Dépannage :** `docker compose logs --tail=100 ebank-service customer-service gateway-service`. Les services peuvent mettre quelques secondes à rejoindre Eureka et à trouver Config Server au premier lancement. Réessayer la requête après l'enregistrement.
-
-## 4 — Démarrage de l'agent Spring AI
-
-Ne réutilisez pas la clé publique figurant dans les captures.
-
-1. Révoquer cette clé, puis générer une **nouvelle** clé API.
-2. Copier `.env.example` en `.env` ; renseigner **uniquement localement** `OPENAI_API_KEY`.
-3. Lancer **les deux compose** :
-
-```bash
-docker compose -f docker-compose.yml -f docker-compose.ai.yml up --build -d
-```
-
-4. Utiliser l'API REST :
-
-```bash
-curl -X POST http://localhost:8083/api/chat/ask  -H 'Content-Type: application/json'  -d '{"message":"Liste tous les comptes bancaires"}'
-```
-
-L'agent peut appeler `listCustomers`, `getCustomer`, `listBankAccounts`, `getBankAccount`, `accountsForCustomer`, `getAccountOperations` au moyen du transport **Streamable HTTP MCP**. Les ressources MCP sont découvertes pendant le démarrage du chatbot : lancer Customer/EBank avant Chatbot. Si le Chatbot a démarré trop tôt, le redémarrer.
-
-## 5 — Tester les parcours banque
-
-Le Customer Service crée des clients pédagogiques au premier démarrage. Utiliser leurs identifiants via `GET /api/customers`, puis :
-
-```http
-POST /api/accounts
-Content-Type: application/json
-
-{"customerId":1,"type":"CURRENT","initialBalance":1000}
-```
-
-Reprendre le UUID du compte retourné pour :
-
-```http
-POST /api/accounts/{id}/deposit   {"amount":200}
-POST /api/accounts/{id}/withdraw  {"amount":50}
-GET  /api/accounts/{id}/operations
-```
-
-Résultat **attendu** : 1000 + 200 − 50 = **1150 MAD**. Le contrôle de solde refuse un retrait excessif. Les virements entre deux comptes sont faits dans une seule transaction locale JPA avec ordre déterministe des verrous. Pour un vrai système financier, il manquerait de nombreuses garanties de sécurité et de conformité.
-
-La collection Postman `postman/Projet_EBank_Agentic_AI.postman_collection.json` importe toutes les requêtes ; modifier la variable `accountId` après création du compte.
-
-## 6 — Démarrer dans IntelliJ (sans Docker)
-
-1. Ouvrir le projet Maven à la racine, synchroniser les dépendances.
-2. Démarrer `DiscoveryApplication` (8761), puis `ConfigApplication` (8888).
-3. Démarrer `CustomerApplication` (8081), `EbankApplication` (8082), puis `GatewayApplication` (8080).
-4. Lancer les tests Postman ou `python scripts/smoke_test.py`.
-5. Dans `web-client`, exécuter `npm install`, puis `npm start` ; ouvrir `localhost:4200`.
-6. Pour l'IA, définir `OPENAI_API_KEY` dans la configuration de lancement IntelliJ (pas dans Git), puis démarrer `ChatbotApplication` (8083) **après** les deux serveurs MCP.
-
-### Services externes
-
-Les deux scripts de `bot-adapters/` sont **optionnels et arrêtés par défaut**, car ils exigent des bots réels, des tokens et des allowlists d'utilisateurs. Voir `bot-adapters/README.md`.
-
-## 7 — Tests, vérifications et remise
-
-- `mvn clean test` : test JPA clients et tests d'invariants financiers (`BankAccountTest`).
-- `python scripts/smoke_test.py` : vérifie les services et la Gateway depuis l'extérieur.
-- `python scripts/test_mcp.py` : handshake MCP sur les ports 8081/8082.
-- `npm run build` dans `web-client` : compilation Angular.
-- `.github/workflows/ci.yml` : Maven + Angular + syntaxe Python à chaque push.
-- `RAPPORT_PROJET.md` : rapport en français avec preuves à fournir.
-
-**Éléments indispensables avant la remise** : captures réelles Eureka, Swagger/Postman, circuit breaker en erreur, tools/list et appels MCP, réponse AI, interface Angular, Telegram et Discord (si comptes/configurations disponibles), résultats Maven/Angular. Ne pas inventer des tests réussis.
-
-## 8 — Sources du sujet
-
-- Google Classroom, **Projet — Systèmes Distribués**, 5 octobre 2026.
-- Vidéo Partie 1 : https://www.youtube.com/watch?v=cdFz3VemT1Q
-- Vidéo Partie 2 : https://www.youtube.com/watch?v=JHvxSZTWSsY
-- Vidéo Partie 3 : https://www.youtube.com/watch?v=wDheR7_2jkQ
-- PDF : « Projet de synthèse Micro services Spring Cloud Agentic AI MCP Angular Telegram » (schémas pages 2, 6 et 7).
-- Documentation : https://docs.spring.io/spring-ai/reference/1.1/api/mcp/mcp-streamable-http-server-boot-starter-docs.html ; https://docs.spring.io/spring-cloud-gateway/reference/4.3/spring-cloud-gateway-server-webflux/configuration.html
+## Qualité et limites V1
+[Audit final](docs/FINAL_AUDIT_V1.md) · [Remédiation](docs/AUDIT_REMEDIATION.md) · [CI de référence (5/5)](https://github.com/Elghouali/Projet-Synthese-SpringCloud-AgenticAI-EBank/actions/runs/48331311541).
+Le lockfile npm et npm ci verrouillent les dépendances. Le runtime Java est non-root. Gitleaks scanne l'historique (une exception de faux positif documentée) et Trivy les dépendances détectables; la CI de référence ne signale aucune alerte HIGH/CRITICAL dans ce périmètre. Le scan des images publiées est un contrôle distinct. Les listes et clés d'idempotence sont conservées sans pagination ni purge automatique en V1; une politique de rétention doit définir la fenêtre de rejeu avant toute suppression. Les mises à jour concurrentes d'un client suivent last-write-wins hors collision email, protégée par la base. Pas de HA, déploiement public ni garantie de sécurité absolue. Voir [guide Postman](docs/POSTMAN.md).

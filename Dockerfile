@@ -7,10 +7,14 @@ COPY customer-service ./customer-service
 COPY ebank-service ./ebank-service
 COPY gateway-service ./gateway-service
 COPY chatbot-service ./chatbot-service
+COPY infra/docker/HealthProbe.java ./HealthProbe.java
+RUN javac -d /tmp/health-probe HealthProbe.java
 ARG MODULE
 RUN mvn -B -pl ${MODULE} -am -DskipTests package
 FROM eclipse-temurin:21-jre
 ARG MODULE
 WORKDIR /app
+COPY --from=builder /tmp/health-probe/HealthProbe.class /app/HealthProbe.class
 COPY --from=builder /src/${MODULE}/target/${MODULE}-1.0.0.jar app.jar
+USER 10001:10001
 ENTRYPOINT ["java","-jar","/app/app.jar"]

@@ -1,10 +1,14 @@
 server:
   port: 8081
 spring:
+  profiles:
+    default: secure
   application:
     name: customer-service
   config:
     import: "optional:configserver:${CONFIG_SERVER_URL:http://localhost:8888}"
+  flyway:
+    enabled: false
   datasource:
     url: "jdbc:h2:mem:customers;DB_CLOSE_DELAY=-1"
     driver-class-name: org.h2.Driver

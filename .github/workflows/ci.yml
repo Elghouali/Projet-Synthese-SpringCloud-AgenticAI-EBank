@@ -1,8 +1,14 @@
 name: Backend and Angular validation
-on: [push, pull_request]
+on:
+  push:
+    branches: [main]
+  pull_request:
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   backend:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -10,19 +16,92 @@ jobs:
       - name: Build and unit tests
         run: mvn -B clean verify
   angular:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     defaults:
       run: {working-directory: web-client}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: {node-version: '22'}
-      - run: npm install --no-audit --no-fund
+      - run: npm ci --no-audit --no-fund
       - run: npm run build
+  security:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
+      - name: Scan tracked repository history for secrets (redacted)
+        run: |
+          report_dir=$(mktemp -d)
+          chmod 777 "$report_dir"
+          rc=0
+          docker run --rm -v "$PWD:/repo:ro" -v "$report_dir:/reports" ghcr.io/gitleaks/gitleaks:v8.24.3 git /repo --redact=100 --no-banner --gitleaks-ignore-path /repo/.gitleaksignore --log-opts="--all" --report-format json --report-path /reports/leaks.json || rc=$?
+          python3 - "$report_dir/leaks.json" <<'PY'
+          import json,sys,pathlib
+          p=pathlib.Path(sys.argv[1])
+          if p.exists():
+              for finding in json.loads(p.read_text()):
+                  print(json.dumps({k:finding.get(k) for k in ('RuleID','File','StartLine','Commit','Fingerprint')}))
+          PY
+          rm -rf "$report_dir"
+          exit "$rc"
+      - name: Scan dependency manifests for high and critical vulnerabilities
+        if: always()
+        run: docker run --rm -v "$PWD:/repo:ro" aquasec/trivy:0.67.2 fs --scanners vuln --severity HIGH,CRITICAL --exit-code 1 /repo
   adapters:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: {python-version: '3.12'}
       - run: python -m compileall -q bot-adapters scripts
+
+  integration:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and start banking stack
+        run: docker compose up --build -d --wait --wait-timeout 300
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - name: Install browser test dependencies
+        working-directory: web-client
+        run: |
+          npm ci --no-audit --no-fund
+          npx playwright install --with-deps chromium
+      - name: REST integration smoke tests
+        run: python3 scripts/smoke_test.py /tmp/ebank-account-id
+      - name: Transfer atomicity and concurrency tests
+        run: python3 scripts/test_transfers.py
+      - name: Customer and PostgreSQL integrity tests
+        run: python3 scripts/test_data_integrity.py
+      - name: Customer outage and recovery tests
+        run: python3 scripts/test_resilience.py
+      - name: Verify database persistence after restart
+        run: |
+          docker compose restart ebank-service
+          python3 scripts/check_persistence.py /tmp/ebank-account-id
+      - name: MCP protocol smoke tests
+        run: python3 scripts/test_mcp.py
+      - name: Real browser OIDC and role smoke
+        working-directory: web-client
+        run: npm run test:browser
+      - name: Start AI overlay with deterministic model fixture
+        env:
+          OPENAI_API_KEY: fixture-not-a-real-secret
+        run: docker compose -f docker-compose.yml -f docker-compose.ai.yml -f docker-compose.test-ai.yml up --build -d --wait --wait-timeout 300
+      - name: Validate authenticated AI and MCP end to end
+        run: python3 scripts/test_chatbot.py
+      - name: Collect diagnostics on failure
+        if: failure()
+        run: |
+          docker compose ps
+          docker compose logs --no-color --tail=200
+          OPENAI_API_KEY=fixture-not-a-real-secret docker compose -f docker-compose.yml -f docker-compose.ai.yml -f docker-compose.test-ai.yml logs --no-color --tail=350 chatbot-service openai-fixture || true
+      - name: Stop banking stack
+        if: always()
+        run: OPENAI_API_KEY=fixture-not-a-real-secret docker compose -f docker-compose.yml -f docker-compose.ai.yml -f docker-compose.test-ai.yml down -v --remove-orphans
