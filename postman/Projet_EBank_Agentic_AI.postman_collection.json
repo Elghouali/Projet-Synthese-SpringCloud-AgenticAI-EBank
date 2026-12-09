@@ -19,6 +19,10 @@
     {
       "key": "idempotencyKey",
       "value": ""
+    },
+    {
+      "key": "destinationAccountId",
+      "value": "PASTE_DESTINATION_UUID"
     }
   ],
   "item": [
@@ -100,6 +104,28 @@
           "raw": "{\"amount\":50}"
         },
         "description": "Use a new random UUID for each distinct command; reuse it only to retry that command."
+      }
+    },
+    {
+      "name": "Transfer",
+      "request": {
+        "method": "POST",
+        "url": "{{gateway}}/api/accounts/{{accountId}}/transfer",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{idempotencyKey}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"destinationAccountId\":\"{{destinationAccountId}}\",\"amount\":\"125.25\"}"
+        },
+        "description": "New UUID for a new command; keep same UUID for exact retry."
       }
     },
     {

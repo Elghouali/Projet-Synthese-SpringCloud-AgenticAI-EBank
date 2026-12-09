@@ -32,6 +32,26 @@ class CustomerServiceTest {
         assertEquals(HttpStatus.NOT_FOUND, assertThrows(ResponseStatusException.class, () -> service.delete(99L)).getStatusCode());
         verify(repository, never()).deleteById(anyLong());
     }
+    @Test void updateNormalizesAndAllowsOwnEmail() {
+        Customer customer = existingCustomer();
+        when(repository.findById(1L)).thenReturn(Optional.of(customer));
+        when(repository.findByEmailIgnoreCase("test@example.test")).thenReturn(Optional.of(customer));
+        when(repository.saveAndFlush(customer)).thenReturn(customer);
+        assertSame(customer,service.update(1L," Updated "," TEST@example.test "));
+        verify(customer).setName("Updated");
+        verify(customer).setEmail("test@example.test");
+    }
+    @Test void updateRejectsEmailOwnedByAnotherCustomer() {
+        Customer customer = existingCustomer();
+        Customer other = mock(Customer.class);
+        when(other.getId()).thenReturn(2L);
+        when(repository.findById(1L)).thenReturn(Optional.of(customer));
+        when(repository.findByEmailIgnoreCase("other@example.test")).thenReturn(Optional.of(other));
+        assertEquals(HttpStatus.CONFLICT,assertThrows(ResponseStatusException.class,
+            () -> service.update(1L,"Updated","other@example.test")).getStatusCode());
+        verify(customer,never()).setEmail(anyString());
+        verify(repository,never()).saveAndFlush(any(Customer.class));
+    }
     private Customer existingCustomer() { Customer c = mock(Customer.class); when(c.getId()).thenReturn(1L); return c; }
     @Test void duplicateEmailReturnsConflict() {
         Customer existing = existingCustomer();

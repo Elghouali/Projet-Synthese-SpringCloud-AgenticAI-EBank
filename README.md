@@ -2,7 +2,7 @@
 
 **ENSET Mohammedia — Pr. Mohamed YOUSSFI — projet pédagogique, données fictives uniquement.**
 
-V1 : Customer, EBank, Eureka, Config, Gateway, Angular, Spring AI/MCP. PostgreSQL/Flyway et sécurité Keycloak en cours de validation sur cette PR. Le crédit, Kafka et Analytics sont réservés à la V2 en groupe.
+V1 : Customer, EBank, Eureka, Config, Gateway, Angular, Spring AI/MCP. PostgreSQL/Flyway, Keycloak et Angular 21 validés en CI sur le socle 1efb490; les modifications suivantes nécessitent une nouvelle validation. Le crédit, Kafka et Analytics sont réservés à la V2 en groupe.
 
 ## Démarrage reproductible (Windows, Linux, macOS)
 
@@ -46,6 +46,7 @@ npx playwright install chromium
 cd ..
 python scripts/smoke_test.py
 python scripts/test_transfers.py
+python scripts/test_data_integrity.py
 python scripts/test_mcp.py
 cd web-client
 npm run test:browser
@@ -99,7 +100,7 @@ flowchart TB
 Voir [audit initial](docs/BASELINE_AUDIT.md), [règles de collaboration](CONTRIBUTING.md) et [rapport](RAPPORT_PROJET.md). Sources pédagogiques : cours ENSET, Pr. Mohamed YOUSSFI, projet de synthèse Systèmes Distribués. Aucune fonctionnalité crédit/Kafka V2 n'est implémentée ici.
 
 ## Fiabilité des écritures
-Les POST de création, dépôt, retrait et virement exigent un en-tête Idempotency-Key (UUID recommandé). Une clé est liée au sujet JWT et à l'empreinte de la commande. Un rejeu identique retourne la réponse initiale ; un contenu différent retourne 409. L'écriture, l'historique et la réponse sont enregistrés dans une transaction unique. Angular conserve la clé des requêtes dont le résultat reste incertain dans la session du navigateur. Dans Postman, renseigner accessToken et générer un UUID différent pour chaque nouvelle commande. Les tests de concurrence vérifient le solde et le nombre d'opérations. Ces changements restent à valider par la CI.
+Les POST de création, dépôt, retrait et virement exigent un en-tête Idempotency-Key (UUID recommandé). Une clé est liée au sujet JWT et à l'empreinte de la commande. Un rejeu identique retourne la réponse initiale ; un contenu différent retourne 409. L'écriture, l'historique et la réponse sont enregistrés dans une transaction unique. Angular conserve la clé des requêtes dont le résultat reste incertain dans la session du navigateur. Dans Postman, renseigner accessToken et générer un UUID différent pour chaque nouvelle commande. Les tests de concurrence vérifient le solde et le nombre d'opérations. Ces scénarios ont été validés sur le socle 1efb490; la dernière CI doit rester verte.
 Référence : https://datatracker.ietf.org/doc/html/draft-ietf-httpapi-idempotency-key-header (Internet-Draft, non RFC ; choix local 409 pour une clé réutilisée avec un autre contenu).
 
 ### Tests complémentaires (données fictives, environnement de test uniquement)
@@ -112,3 +113,7 @@ Le second script arrête puis redémarre customer-service : ne jamais le lancer 
 
 ### Contrats V1
 Les montants REST sont renvoyés comme chaînes décimales (ex. `"1150.00"`), les entrées acceptent une chaîne décimale ou un nombre JSON. Angular conserve les centimes en BigInt. La suppression physique d'un client est refusée (409 si présent, 404 absent) afin de préserver ses comptes et son identité Keycloak. Cette restriction est volontaire pour la V1; le cycle de vie distribué complet reste hors périmètre.
+
+## Qualité et limites V1
+[Audit final](docs/FINAL_AUDIT_V1.md) · [Remédiation](docs/AUDIT_REMEDIATION.md) · [CI de référence (5/5)](https://github.com/Elghouali/Projet-Synthese-SpringCloud-AgenticAI-EBank/actions/runs/48331311541).
+Le lockfile npm et npm ci verrouillent les dépendances. Le runtime Java est non-root. Gitleaks scanne l'historique (une exception de faux positif documentée) et Trivy les dépendances détectables; la CI de référence ne signale aucune alerte HIGH/CRITICAL dans ce périmètre. Le scan des images publiées est un contrôle distinct. Les listes et clés d'idempotence sont conservées sans pagination ni purge automatique en V1; une politique de rétention doit définir la fenêtre de rejeu avant toute suppression. Les mises à jour concurrentes d'un client suivent last-write-wins hors collision email, protégée par la base. Pas de HA, déploiement public ni garantie de sécurité absolue. Voir [guide Postman](docs/POSTMAN.md).

@@ -7,7 +7,9 @@ try {
     const context=await browser.newContext();
     try {
       const page=await context.newPage();
-      await page.goto('http://localhost:4200/',{waitUntil:'domcontentloaded'});
+      const home=await page.goto('http://localhost:4200/',{waitUntil:'domcontentloaded'});
+      assert.equal(home.headers()['x-content-type-options'],'nosniff');
+      assert.equal(home.headers()['x-frame-options'],'DENY');
       await page.locator('#username').fill(username);
       await page.locator('#password').fill('EbankDemo-2026!');
       const accounts=page.waitForResponse(r=>r.url().includes('/api/accounts') && r.request().method()==='GET',{timeout:60000});
@@ -51,7 +53,28 @@ try {
           const text=(await row(huge.id).locator('.amount').innerText()).replace(/[\s.]/g,'');
           assert.equal(text,'99999999999999999,99MAD');
           console.log('PASS: late history response ignored and large decimal rendered exactly');
-        }finally{unblock();}
+        }finally{unblock();await page.unroute('**/api/accounts/'+a.id+'/operations');}
+        // Exercise actual Angular forms, HTTP writes, decimal inputs and error handling.
+        await page.locator('input[name=balance]').fill('100,25');
+        const created=page.waitForResponse(r=>r.url().endsWith('/api/accounts')&&r.request().method()==='POST');
+        await page.getByRole('button',{name:'Créer le compte',exact:true}).click();
+        const creation=await created;assert.equal(creation.status(),201);
+        const account=await creation.json();assert.equal(account.balance,'100.25');
+        await row(account.id).click();
+        await page.locator('input[name=amount]').fill('0,75');
+        const deposited=page.waitForResponse(r=>r.url().endsWith('/api/accounts/'+account.id+'/deposit'));
+        await page.getByRole('button',{name:'Valider',exact:true}).click();
+        const deposit=await deposited;assert.equal(deposit.status(),200);assert.equal((await deposit.json()).balance,'101.00');
+        await page.waitForFunction(()=>document.querySelector('.operation-row strong')?.textContent==='DEPOSIT');
+        await page.getByRole('button',{name:'Valider',exact:true}).isEnabled();
+        await page.locator('select[name=action]').selectOption('withdraw');
+        await page.locator('input[name=amount]').fill('102');
+        const rejected=page.waitForResponse(r=>r.url().endsWith('/api/accounts/'+account.id+'/withdraw'));
+        await page.getByRole('button',{name:'Valider',exact:true}).click();
+        assert.equal((await rejected).status(),409);
+        await page.locator('.alert.err').waitFor();
+        assert.equal((await row(account.id).locator('.amount').innerText()).replace(/\\s/g,''),'101,00MAD');
+        console.log('PASS: actual browser create, decimal deposit and rejected overdraft');
       }
       await page.getByRole('button',{name:'Déconnexion',exact:true}).click();
       await page.locator('#username').waitFor({timeout:30000});
