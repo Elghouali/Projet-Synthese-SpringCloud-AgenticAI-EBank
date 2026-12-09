@@ -25,7 +25,8 @@ class CustomerServiceTest {
     }
     private Customer existingCustomer() { Customer c = mock(Customer.class); when(c.getId()).thenReturn(1L); return c; }
     @Test void duplicateEmailReturnsConflict() {
-        when(repository.findByEmailIgnoreCase("test@example.test")).thenReturn(Optional.of(existingCustomer()));
+        Customer existing = existingCustomer();
+        when(repository.findByEmailIgnoreCase("test@example.test")).thenReturn(Optional.of(existing));
         assertEquals(HttpStatus.CONFLICT, assertThrows(ResponseStatusException.class,
             () -> service.create("Test","TEST@example.test")).getStatusCode());
         verify(repository, never()).saveAndFlush(any(Customer.class));
