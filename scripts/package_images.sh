@@ -33,7 +33,7 @@ case "${1:-}" in
     exit "$failed"
     ;;
   test)
-    "${core[@]}" pull keycloak customer-db ebank-db
+    "${core[@]}" pull keycloak kafka customer-db ebank-db
     "${core[@]}" up --no-build --pull never -d --wait --wait-timeout 300
     python3 scripts/smoke_test.py /tmp/ebank-package-account-id
     python3 scripts/test_transfers.py
