@@ -117,3 +117,6 @@ Les montants REST sont renvoyés comme chaînes décimales (ex. `"1150.00"`), le
 ## Qualité et limites V1
 [Audit final](docs/FINAL_AUDIT_V1.md) · [Remédiation](docs/AUDIT_REMEDIATION.md) · [CI de référence (5/5)](https://github.com/Elghouali/Projet-Synthese-SpringCloud-AgenticAI-EBank/actions/runs/48331311541).
 Le lockfile npm et npm ci verrouillent les dépendances. Le runtime Java est non-root. Gitleaks scanne l'historique (une exception de faux positif documentée) et Trivy les dépendances détectables; la CI de référence ne signale aucune alerte HIGH/CRITICAL dans ce périmètre. Le scan des images publiées est un contrôle distinct. Les listes et clés d'idempotence sont conservées sans pagination ni purge automatique en V1; une politique de rétention doit définir la fenêtre de rejeu avant toute suppression. Les mises à jour concurrentes d'un client suivent last-write-wins hors collision email, protégée par la base. Pas de HA, déploiement public ni garantie de sécurité absolue. Voir [guide Postman](docs/POSTMAN.md).
+
+## Distribution GHCR
+Voir [le guide des images Docker versionnées](docs/GHCR.md) : construction, scan et validation des images, publication après CI verte sur main, utilisation sans recompilation et limites de la distribution académique.
