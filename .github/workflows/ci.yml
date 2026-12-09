@@ -35,7 +35,11 @@ jobs:
       - name: Build and start banking stack
         run: docker compose up --build -d
       - name: REST integration smoke tests
-        run: python3 scripts/smoke_test.py
+        run: python3 scripts/smoke_test.py /tmp/ebank-account-id
+      - name: Verify database persistence after restart
+        run: |
+          docker compose restart ebank-service
+          python3 scripts/check_persistence.py /tmp/ebank-account-id
       - name: MCP protocol smoke tests
         run: python3 scripts/test_mcp.py
       - name: Collect diagnostics on failure

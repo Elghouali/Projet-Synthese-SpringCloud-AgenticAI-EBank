@@ -14,11 +14,12 @@ def call(path: str, method: str='GET', payload:dict|None=None):
 def wait(path):
     for _ in range(60):
         try:return call(path)
-        except (urllib.error.URLError, TimeoutError, ValueError):time.sleep(3)
+        except (OSError, urllib.error.URLError, ValueError):time.sleep(3)
     raise RuntimeError('Gateway unavailable: '+path)
 
 def main():
     users=wait('/api/customers');assert users,'No seeded customers'
+    wait('/api/accounts')
     acc=call('/api/accounts','POST',{'customerId':users[0]['id'],'type':'CURRENT','initialBalance':1000})
     account_id=acc['id']
     acc=call(f'/api/accounts/{account_id}/deposit','POST',{'amount':200});assert Decimal(str(acc['balance']))==Decimal('1200')
@@ -32,6 +33,9 @@ def main():
     assert Decimal(str(persisted['balance']))==Decimal('1150')
     ops=call(f'/api/accounts/{account_id}/operations')
     assert len(ops)>=3 and ops[0]['operationType']=='WITHDRAW'
+    if len(sys.argv)>1:
+        from pathlib import Path
+        Path(sys.argv[1]).write_text(account_id,encoding='utf-8')
     print('PASS: customer→Feign→ebank→Gateway; create/deposit/withdraw/history',account_id)
 
 if __name__ == '__main__':

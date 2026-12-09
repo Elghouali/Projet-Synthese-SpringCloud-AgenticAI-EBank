@@ -1,32 +1,99 @@
 services:
+  customer-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: customers
+      POSTGRES_USER: customer_app
+      POSTGRES_PASSWORD: ${CUSTOMER_DB_PASSWORD:-local_customer_demo_only}
+    volumes: [customer-data:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U customer_app -d customers"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+  ebank-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ebank
+      POSTGRES_USER: ebank_app
+      POSTGRES_PASSWORD: ${EBANK_DB_PASSWORD:-local_ebank_demo_only}
+    volumes: [ebank-data:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ebank_app -d ebank"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
   discovery-service:
     build: {context: ., args: {MODULE: discovery-service}}
     ports: ["127.0.0.1:8761:8761"]
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8761/actuator/health"]
+      interval: 5s
+      timeout: 4s
+      retries: 40
   config-service:
     build: {context: ., args: {MODULE: config-service}}
     ports: ["127.0.0.1:8888:8888"]
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8888/ebank-service/default"]
+      interval: 5s
+      timeout: 4s
+      retries: 40
   customer-service:
     build: {context: ., args: {MODULE: customer-service}}
     ports: ["127.0.0.1:8081:8081"]
-    depends_on: [discovery-service, config-service]
+    depends_on:
+      discovery-service: {condition: service_healthy}
+      config-service: {condition: service_healthy}
+      customer-db: {condition: service_healthy}
     environment:
       EUREKA_URL: http://discovery-service:8761/eureka/
       CONFIG_SERVER_URL: http://config-service:8888
+      SPRING_PROFILES_ACTIVE: postgres
+      SPRING_DATASOURCE_URL: jdbc:postgresql://customer-db:5432/customers
+      SPRING_DATASOURCE_USERNAME: customer_app
+      SPRING_DATASOURCE_PASSWORD: ${CUSTOMER_DB_PASSWORD:-local_customer_demo_only}
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8081/actuator/health"]
+      interval: 5s
+      timeout: 4s
+      retries: 40
   ebank-service:
     build: {context: ., args: {MODULE: ebank-service}}
     ports: ["127.0.0.1:8082:8082"]
-    depends_on: [customer-service]
+    depends_on:
+      customer-service: {condition: service_healthy}
+      ebank-db: {condition: service_healthy}
     environment:
       EUREKA_URL: http://discovery-service:8761/eureka/
       CONFIG_SERVER_URL: http://config-service:8888
+      SPRING_PROFILES_ACTIVE: postgres
+      SPRING_DATASOURCE_URL: jdbc:postgresql://ebank-db:5432/ebank
+      SPRING_DATASOURCE_USERNAME: ebank_app
+      SPRING_DATASOURCE_PASSWORD: ${EBANK_DB_PASSWORD:-local_ebank_demo_only}
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8082/actuator/health"]
+      interval: 5s
+      timeout: 4s
+      retries: 40
   gateway-service:
     build: {context: ., args: {MODULE: gateway-service}}
     ports: ["127.0.0.1:8080:8080"]
-    depends_on: [ebank-service]
+    depends_on:
+      ebank-service: {condition: service_healthy}
     environment:
       EUREKA_URL: http://discovery-service:8761/eureka/
       CONFIG_SERVER_URL: http://config-service:8888
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8080/actuator/health"]
+      interval: 5s
+      timeout: 4s
+      retries: 40
   web-client:
     build: ./web-client
     ports: ["127.0.0.1:4200:80"]
-    depends_on: [gateway-service]
+    depends_on:
+      gateway-service: {condition: service_healthy}
+volumes:
+  customer-data:
+  ebank-data:

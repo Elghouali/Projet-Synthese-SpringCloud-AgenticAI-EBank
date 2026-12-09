@@ -11,9 +11,9 @@ import java.util.List;
 public class BankController {
  private final AccountService service;
  public BankController(AccountService service){this.service=service;}
- public record NewAccount(@NotNull Long customerId,@NotNull AccountType type,@NotNull @DecimalMin("0") BigDecimal initialBalance){}
- public record Amount(@NotNull @DecimalMin(value="0",inclusive=false) BigDecimal amount){}
- public record Transfer(@NotBlank String destinationAccountId,@NotNull @DecimalMin(value="0",inclusive=false) BigDecimal amount){}
+ public record NewAccount(@NotNull Long customerId,@NotNull AccountType type,@NotNull @Digits(integer=17,fraction=2) @DecimalMin("0") BigDecimal initialBalance){}
+ public record Amount(@NotNull @Digits(integer=17,fraction=2) @DecimalMin(value="0",inclusive=false) BigDecimal amount){}
+ public record Transfer(@NotBlank String destinationAccountId,@NotNull @Digits(integer=17,fraction=2) @DecimalMin(value="0",inclusive=false) BigDecimal amount){}
  @GetMapping public List<BankAccount> all(@RequestParam(required=false) Long customerId){return customerId==null?service.list():service.forCustomer(customerId);}
  @GetMapping("/{id}") public BankAccount one(@PathVariable String id){return service.get(id);}
  @PostMapping @ResponseStatus(HttpStatus.CREATED) public BankAccount create(@Valid @RequestBody NewAccount body){return service.create(body.customerId(),body.type(),body.initialBalance());}

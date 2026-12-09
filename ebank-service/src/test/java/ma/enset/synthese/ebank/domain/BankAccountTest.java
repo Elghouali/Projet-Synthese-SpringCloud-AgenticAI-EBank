@@ -32,4 +32,10 @@ class BankAccountTest {
   assertThrows(IllegalArgumentException.class,()->a.withdraw(new BigDecimal("-1")));
   assertEquals(0,a.getBalance().compareTo(new BigDecimal("20.00")));
  }
+ @Test void rejectsUnsupportedPrecision(){
+  BankAccount a=new BankAccount(1L,AccountType.CURRENT,new BigDecimal("10.00"));
+  assertThrows(IllegalArgumentException.class,()->a.deposit(new BigDecimal("0.001")));
+  assertThrows(IllegalArgumentException.class,()->new BankAccount(1L,AccountType.CURRENT,new BigDecimal("100000000000000000")));
+  assertEquals(0,a.getBalance().compareTo(new BigDecimal("10.00")));
+ }
 }
