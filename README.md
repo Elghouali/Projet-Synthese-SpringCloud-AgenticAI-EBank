@@ -86,3 +86,7 @@ flowchart TB
 `mvn -B clean verify` et `npm run build` depuis web-client sont les checks de compilation. La CI exécute les mêmes commandes Compose et scripts REST/MCP, plus une vérification de persistance après redémarrage. La validation du dernier commit reste requise ; la CI ne garantit pas le fonctionnement sur toutes les configurations matérielles ni la disponibilité d'API externes.
 
 Voir [audit initial](docs/BASELINE_AUDIT.md), [règles de collaboration](CONTRIBUTING.md) et [rapport](RAPPORT_PROJET.md). Sources pédagogiques : cours ENSET, Pr. Mohamed YOUSSFI, projet de synthèse Systèmes Distribués. Aucune fonctionnalité crédit/Kafka V2 n'est implémentée ici.
+
+## Fiabilité des écritures
+Les POST de création, dépôt, retrait et virement exigent un en-tête Idempotency-Key (UUID recommandé). Une clé est liée au sujet JWT et à l'empreinte de la commande. Un rejeu identique retourne la réponse initiale ; un contenu différent retourne 409. L'écriture, l'historique et la réponse sont enregistrés dans une transaction unique. Angular conserve la clé des requêtes dont le résultat reste incertain dans la session du navigateur. Dans Postman, renseigner accessToken et générer un UUID différent pour chaque nouvelle commande. Les tests de concurrence vérifient le solde et le nombre d'opérations. Ces changements restent à valider par la CI.
+Référence : https://datatracker.ietf.org/doc/html/draft-ietf-httpapi-idempotency-key-header (Internet-Draft, non RFC ; choix local 409 pour une clé réutilisée avec un autre contenu).

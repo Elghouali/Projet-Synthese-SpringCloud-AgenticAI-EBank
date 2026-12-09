@@ -37,6 +37,22 @@ export class AppComponent implements OnInit {
    if(this.accountForm.customerId===null && cs.length)this.accountForm.customerId=cs[0].id;
   }catch(e){this.error='Connexion au backend impossible. Démarrez Eureka, les services et Gateway.';}
  }
+ private async bankingWrite(path:string,body:unknown){
+  const bytes=new TextEncoder().encode(JSON.stringify([auth.subject,path,body]));
+  const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),b=>b.toString(16).padStart(2,'0')).join('');
+  const slot='ebank:pending:'+hash;
+  const key=sessionStorage.getItem(slot)??crypto.randomUUID();
+  sessionStorage.setItem(slot,key);
+  try{
+   const result=await firstValueFrom(this.http.post(path,body,{headers:{'Idempotency-Key':key}}));
+   sessionStorage.removeItem(slot);
+   return result;
+  }catch(e){
+   const status=(e as {status?:number}).status;
+   if(status && status>=400 && status<500 && status!==408 && status!==429)sessionStorage.removeItem(slot);
+   throw e;
+  }
+ }
  private fail(e:unknown){
   const x=e as {error?:{detail?:string;message?:string;error?:string}};
   this.error=x?.error?.detail||x?.error?.message||x?.error?.error||'Opération échouée. Consultez les logs du service.';
@@ -46,7 +62,7 @@ export class AppComponent implements OnInit {
   catch(e){this.fail(e);}finally{this.processing=false;}
  }
  async addAccount(){if(!this.advisor||this.processing||this.accountForm.customerId===null)return;this.processing=true;this.error='';this.notice='';
-  try{await firstValueFrom(this.http.post('/api/accounts',this.accountForm));this.notice='Compte créé.';await this.reload();}
+  try{await this.bankingWrite('/api/accounts',this.accountForm);this.notice='Compte créé.';await this.reload();}
   catch(e){this.fail(e);}finally{this.processing=false;}
  }
  async selectAccount(account:Account){this.currentAccount=account;this.tab='accounts';
@@ -57,7 +73,7 @@ export class AppComponent implements OnInit {
   const id=encodeURIComponent(this.currentAccount.id);
   const suffix=this.operationForm.type==='transfer'?'transfer':this.operationForm.type;
   const body=this.operationForm.type==='transfer'?{amount:this.operationForm.amount,destinationAccountId:this.operationForm.destination}:{amount:this.operationForm.amount};
-  try{await firstValueFrom(this.http.post(`/api/accounts/${id}/${suffix}`,body));this.notice='Opération validée.';await this.reload();if(this.currentAccount)await this.selectAccount(this.currentAccount);}
+  try{await this.bankingWrite(`/api/accounts/${id}/${suffix}`,body);this.notice='Opération validée.';await this.reload();if(this.currentAccount)await this.selectAccount(this.currentAccount);}
   catch(e){this.fail(e);}finally{this.processing=false;}
  }
  async sendMessage(){const message=this.userMessage.trim();if(!this.advisor||!message||this.chatLoading)return;this.userMessage='';this.chatLoading=true;this.error='';

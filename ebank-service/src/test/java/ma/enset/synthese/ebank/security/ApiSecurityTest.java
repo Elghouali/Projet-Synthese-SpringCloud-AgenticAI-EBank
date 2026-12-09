@@ -22,6 +22,7 @@ class ApiSecurityTest {
     @Autowired MockMvc mvc;
     @MockitoBean JwtDecoder decoder;
     @MockitoBean AccountService service;
+    @MockitoBean ma.enset.synthese.ebank.service.BankIdempotencyService idempotency;
     @Test void anonymousIsRejected() throws Exception {
         mvc.perform(get("/api/accounts")).andExpect(status().isUnauthorized());
     }

@@ -11,6 +11,14 @@
     {
       "key": "accountId",
       "value": "PASTE_CREATED_ACCOUNT_UUID"
+    },
+    {
+      "key": "accessToken",
+      "value": ""
+    },
+    {
+      "key": "idempotencyKey",
+      "value": ""
     }
   ],
   "item": [
@@ -30,12 +38,17 @@
           {
             "key": "Content-Type",
             "value": "application/json"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{idempotencyKey}}"
           }
         ],
         "body": {
           "mode": "raw",
           "raw": "{\"customerId\":1,\"type\":\"CURRENT\",\"initialBalance\":1000}"
-        }
+        },
+        "description": "Use a new random UUID for each distinct command; reuse it only to retry that command."
       }
     },
     {
@@ -54,12 +67,17 @@
           {
             "key": "Content-Type",
             "value": "application/json"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{idempotencyKey}}"
           }
         ],
         "body": {
           "mode": "raw",
           "raw": "{\"amount\":200}"
-        }
+        },
+        "description": "Use a new random UUID for each distinct command; reuse it only to retry that command."
       }
     },
     {
@@ -71,12 +89,17 @@
           {
             "key": "Content-Type",
             "value": "application/json"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{idempotencyKey}}"
           }
         ],
         "body": {
           "mode": "raw",
           "raw": "{\"amount\":50}"
-        }
+        },
+        "description": "Use a new random UUID for each distinct command; reuse it only to retry that command."
       }
     },
     {
@@ -103,5 +126,15 @@
         }
       }
     }
-  ]
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{accessToken}}",
+        "type": "string"
+      }
+    ]
+  }
 }
