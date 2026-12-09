@@ -35,7 +35,7 @@ public class SecurityConfig {
             if (realm == null || !(realm.get("roles") instanceof Collection<?> roles)) return List.of();
             return roles.stream().filter(String.class::isInstance).map(String.class::cast)
                 .filter(Set.of("CLIENT","ADVISOR","MCP_SERVICE")::contains)
-                .map(role -> new SimpleGrantedAuthority("ROLE_" + role)).toList();
+                .<org.springframework.security.core.GrantedAuthority>map(role -> new SimpleGrantedAuthority("ROLE_" + role)).toList();
         });
         return converter;
     }
