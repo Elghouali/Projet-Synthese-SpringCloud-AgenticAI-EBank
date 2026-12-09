@@ -10,7 +10,16 @@ expect_error(401,lambda:call('/api/chat/ask','POST',{'message':'test'},token='',
 expect_error(403,lambda:call('/api/chat/ask','POST',{'message':'test'},token=client,base=direct))
 expect_error(403,lambda:call('/api/accounts',token=bot))
 expect_error(403,lambda:call('/api/customers',token=bot,base='http://localhost:8081'))
-assert call('/api/chat/ask','POST',{'message':'List customers'},token=advisor,base=direct)['reply']=='MCP_FIXTURE_OK'
+print('PASS: chatbot and bot role restrictions',flush=True)
+assert call('/api/chat/ask','POST',{'message':'CI_MODEL_CONNECTIVITY_PROBE'},token=advisor,base=direct,timeout=60)['reply']=='MODEL_FIXTURE_OK'
+print('PASS: Spring AI model connectivity (fixture)',flush=True)
+assert call('/api/chat/ask','POST',{'message':'List customers'},token=advisor,base=direct,timeout=60)['reply']=='MCP_FIXTURE_OK'
+print('PASS: Spring AI actual MCP tool round trip',flush=True)
+# Wait only on an idempotent GET until Eureka has exposed the new chat route.
+from smoke_test import wait
+import smoke_test
+smoke_test.TOKEN=advisor
+wait('/api/chat/health')
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'bot-adapters'))
 os.environ.setdefault('BOT_CLIENT_SECRET','local_bot_demo_only')

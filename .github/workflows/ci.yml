@@ -71,7 +71,7 @@ jobs:
         run: |
           docker compose ps
           docker compose logs --no-color --tail=200
-          OPENAI_API_KEY=fixture-not-a-real-secret docker compose -f docker-compose.yml -f docker-compose.ai.yml -f docker-compose.test-ai.yml logs --no-color --tail=100 chatbot-service openai-fixture || true
+          OPENAI_API_KEY=fixture-not-a-real-secret docker compose -f docker-compose.yml -f docker-compose.ai.yml -f docker-compose.test-ai.yml logs --no-color --tail=350 chatbot-service openai-fixture || true
       - name: Stop banking stack
         if: always()
         run: OPENAI_API_KEY=fixture-not-a-real-secret docker compose -f docker-compose.yml -f docker-compose.ai.yml -f docker-compose.test-ai.yml down -v --remove-orphans
