@@ -48,6 +48,12 @@ jobs:
           python3 scripts/check_persistence.py /tmp/ebank-account-id
       - name: MCP protocol smoke tests
         run: python3 scripts/test_mcp.py
+      - name: Real browser OIDC and role smoke
+        working-directory: web-client
+        run: |
+          npm install --no-audit --no-fund
+          npx playwright install --with-deps chromium
+          npm run test:browser
       - name: Collect diagnostics on failure
         if: failure()
         run: |

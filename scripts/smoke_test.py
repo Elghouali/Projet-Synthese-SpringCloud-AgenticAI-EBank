@@ -10,7 +10,8 @@ TOKEN = None
 def call(path: str, method: str='GET', payload:dict|None=None, token=None, base=BASE):
     data=json.dumps(payload).encode('utf-8') if payload is not None else None
     headers={'Content-Type':'application/json'}
-    if token or TOKEN: headers['Authorization']='Bearer '+(token or TOKEN)
+    actual_token=TOKEN if token is None else token
+    if actual_token: headers['Authorization']='Bearer '+actual_token
     request=urllib.request.Request(base+path,data=data,headers=headers,method=method)
     with urllib.request.urlopen(request,timeout=12) as reply:
         raw=reply.read();return json.loads(raw) if raw else None
@@ -32,7 +33,17 @@ def main():
     TOKEN=user_token('conseiller')
     client=user_token('amina')
     other=user_token('youssef')
+    expect_error(401,lambda:call('/api/accounts',token=''))
     expect_error(401,lambda:call('/api/accounts',token='invalid'))
+    expect_error(401,lambda:call('/api/customers',token='',base='http://localhost:8081'))
+    expect_error(401,lambda:call('/api/accounts',token='',base='http://localhost:8082'))
+    import base64
+    header,payload,signature=client.split('.')
+    claims=json.loads(base64.urlsafe_b64decode(payload+'='*(-len(payload)%4)))
+    assert str(claims['customer_id'])=='1', 'Unexpected customer identity'
+    claims['customer_id']='2'
+    forged=base64.urlsafe_b64encode(json.dumps(claims).encode()).decode().rstrip('=')
+    expect_error(401,lambda:call('/api/accounts',token='.'.join((header,forged,signature))))
     users=wait('/api/customers');assert {1,2}.issubset({u['id'] for u in users}), 'Missing local demo customer fixtures'
     wait('/api/accounts')
     print('PASS: customer and account routes ready',flush=True)

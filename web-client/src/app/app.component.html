@@ -6,7 +6,7 @@
       <button [class.active]="tab==='overview'" (click)="tab='overview'">▦ <span>Vue générale</span></button>
       <button [class.active]="tab==='customers'" (click)="tab='customers'">◉ <span>Clients</span></button>
       <button [class.active]="tab==='accounts'" (click)="tab='accounts'">▤ <span>Comptes</span></button>
-      <button [class.active]="tab==='chat'" (click)="tab='chat'">✧ <span>Agent AI / MCP</span></button>
+      <button *ngIf="advisor" [class.active]="tab==='chat'" (click)="tab='chat'">✧ <span>Agent AI / MCP</span></button>
     </nav>
     <div class="sidebar-bottom"><span class="dot"></span> Spring Cloud · Eureka<br><small>Gateway :8080 · Angular :4200</small></div>
   </aside>

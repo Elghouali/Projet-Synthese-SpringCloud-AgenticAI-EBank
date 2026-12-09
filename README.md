@@ -37,6 +37,20 @@ Pour examiner la branche avant fusion : `git switch chore/v2-baseline-readiness`
 
 Ces valeurs publiques sont des fixtures de laboratoire, jamais des secrets de production. Keycloak admin local : admin / local_admin_demo_only (modifiable via KEYCLOAK_ADMIN_PASSWORD avant premier import). Les clients consultent exclusivement leurs données ; seuls les conseillers gèrent les comptes. Le claim customer_id est administré côté Keycloak. Les tests utilisent le véritable parcours OAuth code + PKCE et les API vérifient signature, issuer et audience. Les ports publiés sont limités à loopback ; ce mode HTTP/start-dev n'est pas adapté à un serveur partagé.
 
+### Vérification navigateur (facultative en local, obligatoire en CI)
+
+Depuis le dossier racine, une fois Compose démarré :
+
+```bash
+cd web-client
+npm install --no-audit --no-fund
+npx playwright install chromium
+npm run test:browser
+cd ..
+```
+
+Node.js 22 est requis pour cette vérification. Sur Linux, utiliser `npx playwright install --with-deps chromium` si les dépendances système manquent. Le test ouvre Chromium, se connecte comme conseiller puis client, vérifie les réponses REST et la visibilité des actions, puis la déconnexion.
+
 ## Arrêt et diagnostic
 
 ```bash

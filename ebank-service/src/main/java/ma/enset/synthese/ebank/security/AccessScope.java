@@ -9,8 +9,8 @@ import org.springframework.web.server.ResponseStatusException;
 public final class AccessScope {
     private AccessScope() {}
     public static Long ownCustomer(Authentication authentication) {
-        // No JWT is possible only in the temporary local demo profile.
-        if (!(authentication instanceof JwtAuthenticationToken token)) return null;
+        if (!(authentication instanceof JwtAuthenticationToken token))
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Verified identity required");
         if (token.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_ADVISOR"))) return null;
         Object claim = token.getToken().getClaim("customer_id");
         try {

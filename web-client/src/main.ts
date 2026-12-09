@@ -4,9 +4,9 @@ import {AppComponent} from './app/app.component';
 import {auth,bearerInterceptor} from './app/auth';
 
 auth.init({onLoad:'login-required',pkceMethod:'S256',checkLoginIframe:false})
-  .then(loggedIn => {
-    if (!loggedIn) return auth.login();
-    return bootstrapApplication(AppComponent,{providers:[provideHttpClient(withInterceptors([bearerInterceptor]))]});
+  .then(async loggedIn => {
+    if (!loggedIn) { await auth.login(); return; }
+    await bootstrapApplication(AppComponent,{providers:[provideHttpClient(withInterceptors([bearerInterceptor]))]});
   })
   .catch(() => {
     const root=document.querySelector('app-root');
