@@ -1,0 +1,59 @@
+name: Container packaging and distribution
+on:
+  workflow_call:
+    inputs:
+      publish:
+        required: true
+        type: boolean
+
+jobs:
+  containers:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      OPENAI_API_KEY: fixture-not-a-real-secret
+      COMPOSE_PROJECT_NAME: ebank-package-ci
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Define unique image version
+        shell: bash
+        run: |
+          echo "EBANK_IMAGE_PREFIX=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"
+          echo "EBANK_IMAGE_TAG=sha-${GITHUB_SHA}-run-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" >> "$GITHUB_ENV"
+          bash -n scripts/package_images.sh
+      - name: Build seven application images
+        run: bash scripts/package_images.sh build
+      - name: Scan built images for high and critical vulnerabilities
+        run: bash scripts/package_images.sh scan
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - name: Install browser test dependencies
+        working-directory: web-client
+        run: |
+          npm ci --no-audit --no-fund
+          npx playwright install --with-deps chromium
+      - name: Validate the exact built images without rebuilding
+        run: bash scripts/package_images.sh test
+      - name: Collect container diagnostics
+        if: failure()
+        run: bash scripts/package_images.sh diagnostics
+      - name: Stop disposable stack
+        if: always()
+        run: bash scripts/package_images.sh cleanup
+      - name: Push and verify registry digests
+        if: inputs.publish && github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          GHCR_TOKEN: ${{ github.token }}
+        run: bash scripts/package_images.sh publish
+      - name: Upload verified digest inventory
+        if: inputs.publish && github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@v4
+        with:
+          name: package-digests
+          path: package-digests.tsv
+          if-no-files-found: error
+          retention-days: 30

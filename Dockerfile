@@ -12,6 +12,18 @@ RUN javac -d /tmp/health-probe HealthProbe.java
 ARG MODULE
 RUN mvn -B -pl ${MODULE} -am -DskipTests package
 FROM eclipse-temurin:21-jre
+# Apply available distribution security updates before dropping privileges.
+# Retry transient mirror sync failures; never continue with failed or stale indexes.
+RUN set -eu; \
+    for attempt in 1 2 3 4; do \
+      rm -rf /var/lib/apt/lists/*; \
+      if apt-get -o Acquire::Retries=3 -o APT::Update::Error-Mode=any update \
+        && DEBIAN_FRONTEND=noninteractive apt-get -o Acquire::Retries=3 upgrade -y; then \
+        rm -rf /var/lib/apt/lists/*; exit 0; \
+      fi; \
+      if [ "$attempt" -eq 4 ]; then exit 1; fi; \
+      sleep "$((attempt * 15))"; \
+    done
 ARG MODULE
 WORKDIR /app
 COPY --from=builder /tmp/health-probe/HealthProbe.class /app/HealthProbe.class
