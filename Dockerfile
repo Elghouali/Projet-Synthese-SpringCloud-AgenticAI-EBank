@@ -12,6 +12,8 @@ RUN javac -d /tmp/health-probe HealthProbe.java
 ARG MODULE
 RUN mvn -B -pl ${MODULE} -am -DskipTests package
 FROM eclipse-temurin:21-jre
+# Apply available distribution security updates before dropping privileges.
+RUN apt-get update && apt-get upgrade -y && rm -rf /var/lib/apt/lists/*
 ARG MODULE
 WORKDIR /app
 COPY --from=builder /tmp/health-probe/HealthProbe.class /app/HealthProbe.class
