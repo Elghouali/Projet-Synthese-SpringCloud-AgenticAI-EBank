@@ -1,7 +1,8 @@
 package ma.enset.synthese.chatbot.security;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import io.modelcontextprotocol.client.transport.customizer.McpSyncHttpClientRequestCustomizer;
+import io.modelcontextprotocol.client.transport.HttpClientStreamableHttpTransport;
+import org.springframework.ai.mcp.customizer.McpClientCustomizer;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.*;
 import java.net.URI;
@@ -23,8 +24,8 @@ public class McpCredentials {
    @Value("${MCP_CLIENT_SECRET:local_mcp_demo_only}") String secret){
    this.mapper=mapper;this.tokenUri=URI.create(tokenUrl);this.secret=secret;
  }
- @Bean McpSyncHttpClientRequestCustomizer mcpRequestAuthorization(){
-  return (builder,method,endpoint,body,context)->builder.setHeader("Authorization","Bearer "+accessToken());
+ @Bean McpClientCustomizer<HttpClientStreamableHttpTransport.Builder> mcpRequestAuthorization(){
+  return (name,builder)->builder.httpRequestCustomizer(request->request.setHeader("Authorization","Bearer "+accessToken()));
  }
  private synchronized String accessToken(){
   if(token!=null && Instant.now().isBefore(refreshAt))return token;
