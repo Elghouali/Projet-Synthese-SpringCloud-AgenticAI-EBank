@@ -1,0 +1,13 @@
+# CI fixture only; never use to demonstrate real LLM quality.
+services:
+  openai-fixture:
+    image: python:3.12-alpine
+    command: ["python", "/fixture/openai_stub.py"]
+    volumes: ["./scripts/fixtures:/fixture:ro"]
+  chatbot-service:
+    depends_on:
+      openai-fixture: {condition: service_started}
+    environment:
+      OPENAI_API_KEY: fixture-not-a-real-secret
+      OPENAI_BASE_URL: http://openai-fixture:8000
+      OPENAI_MODEL: fixture

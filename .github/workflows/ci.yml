@@ -60,11 +60,18 @@ jobs:
       - name: Real browser OIDC and role smoke
         working-directory: web-client
         run: npm run test:browser
+      - name: Start AI overlay with deterministic model fixture
+        env:
+          OPENAI_API_KEY: fixture-not-a-real-secret
+        run: docker compose -f docker-compose.yml -f docker-compose.ai.yml -f docker-compose.test-ai.yml up --build -d --wait --wait-timeout 300
+      - name: Validate authenticated AI and MCP end to end
+        run: python3 scripts/test_chatbot.py
       - name: Collect diagnostics on failure
         if: failure()
         run: |
           docker compose ps
           docker compose logs --no-color --tail=200
+          OPENAI_API_KEY=fixture-not-a-real-secret docker compose -f docker-compose.yml -f docker-compose.ai.yml -f docker-compose.test-ai.yml logs --no-color --tail=100 chatbot-service openai-fixture || true
       - name: Stop banking stack
         if: always()
-        run: docker compose down -v --remove-orphans
+        run: OPENAI_API_KEY=fixture-not-a-real-secret docker compose -f docker-compose.yml -f docker-compose.ai.yml -f docker-compose.test-ai.yml down -v --remove-orphans

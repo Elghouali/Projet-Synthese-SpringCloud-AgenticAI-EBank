@@ -64,7 +64,13 @@ Les volumes PostgreSQL et Keycloak persistent. `docker compose down -v` efface *
 
 ## AI / Telegram / Discord
 
-Les outils MCP de lecture sont protégés par le rôle technique MCP_SERVICE. La connexion Spring AI et les adaptateurs externes nécessitent encore leur intégration OAuth machine-to-machine ; le compose AI optionnel n'est pas validé avec le nouveau socle. Ne pas l'exposer ni le considérer prêt. Les clés réelles restent uniquement dans l'environnement local et jamais dans Git.
+Les outils MCP de lecture sont protégés par MCP_SERVICE. Le chatbot utilise OAuth2 client_credentials avec renouvellement de jeton. L'accès au chatbot est réservé au conseiller et au rôle technique BOT_ADAPTER, distinct des droits bancaires. Les bots V1 sont réservés aux opérateurs de démonstration autorisés (pas de liaison client Telegram V2).
+
+Pour activer le modèle réel, créer .env depuis .env.example, remplacer OPENAI_API_KEY par une clé personnelle valide, puis :
+```bash
+docker compose -f docker-compose.yml -f docker-compose.ai.yml up --build -d --wait --wait-timeout 300
+```
+Voir [adaptateurs](bot-adapters/README.md). En CI, le modèle est remplacé par une fixture déterministe OpenAI-compatible qui exige un vrai appel MCP. Cela ne valide pas la qualité du modèle réel ni les livraisons Telegram/Discord externes. Les nouveaux clients Keycloak nécessitent un realm neuf ou une migration explicite ; l'import ne remplace pas les realms existants. Les clés réelles restent hors Git.
 
 ## Architecture
 

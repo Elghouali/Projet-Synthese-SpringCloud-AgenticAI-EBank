@@ -17,6 +17,9 @@
       },
       {
         "name": "MCP_SERVICE"
+      },
+      {
+        "name": "BOT_ADAPTER"
       }
     ]
   },
@@ -71,6 +74,28 @@
       "protocol": "openid-connect",
       "publicClient": false,
       "secret": "${MCP_CLIENT_SECRET}",
+      "serviceAccountsEnabled": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "protocolMappers": [
+        {
+          "name": "ebank-api-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "ebank-api",
+            "access.token.claim": "true",
+            "id.token.claim": "false"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "ebank-bots",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "secret": "${BOT_CLIENT_SECRET}",
       "serviceAccountsEnabled": true,
       "standardFlowEnabled": false,
       "directAccessGrantsEnabled": false,
@@ -159,6 +184,14 @@
       "serviceAccountClientId": "ebank-mcp",
       "realmRoles": [
         "MCP_SERVICE"
+      ]
+    },
+    {
+      "username": "service-account-ebank-bots",
+      "enabled": true,
+      "serviceAccountClientId": "ebank-bots",
+      "realmRoles": [
+        "BOT_ADAPTER"
       ]
     }
   ],
