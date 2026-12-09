@@ -1,3 +1,4 @@
+import { provideZoneChangeDetection } from "@angular/core";
 import {bootstrapApplication} from '@angular/platform-browser';
 import {provideHttpClient,withInterceptors} from '@angular/common/http';
 import {AppComponent} from './app/app.component';
@@ -6,7 +7,7 @@ import {auth,bearerInterceptor} from './app/auth';
 auth.init({onLoad:'login-required',pkceMethod:'S256',checkLoginIframe:false})
   .then(async loggedIn => {
     if (!loggedIn) { await auth.login(); return; }
-    await bootstrapApplication(AppComponent,{providers:[provideHttpClient(withInterceptors([bearerInterceptor]))]});
+    await bootstrapApplication(AppComponent,{providers:[provideZoneChangeDetection(),provideHttpClient(withInterceptors([bearerInterceptor]))]});
   })
   .catch(() => {
     const root=document.querySelector('app-root');
