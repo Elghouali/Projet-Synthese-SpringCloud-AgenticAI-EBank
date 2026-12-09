@@ -48,8 +48,8 @@ try {
           assert.deepEqual(await page.locator('.operation-row').allTextContents(),snapshot);
           const huge=data.find(a=>a.balance==='99999999999999999.99');
           assert(huge,'large exact decimal fixture missing');
-          const text=(await row(huge.id).innerText()).replace(/\s/g,'');
-          assert(text.includes('99999999999999999,99MAD'),text);
+          const text=(await row(huge.id).locator('.amount').innerText()).replace(/[\s.]/g,'');
+          assert.equal(text,'99999999999999999,99MAD');
           console.log('PASS: late history response ignored and large decimal rendered exactly');
         }finally{unblock();}
       }

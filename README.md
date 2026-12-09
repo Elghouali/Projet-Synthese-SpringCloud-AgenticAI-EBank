@@ -41,10 +41,11 @@ Depuis le dossier racine, une fois Compose démarré :
 
 ```bash
 cd web-client
-npm install --no-audit --no-fund
+npm ci --no-audit --no-fund
 npx playwright install chromium
 cd ..
 python scripts/smoke_test.py
+python scripts/test_transfers.py
 python scripts/test_mcp.py
 cd web-client
 npm run test:browser
