@@ -1,0 +1,31 @@
+<section class="panel chat-panel">
+  <div class="panel-top">
+    <div>
+      <h3>EBank Assistant</h3>
+      <p class="muted">Spring AI · LLM · MCP Streamable HTTP</p>
+    </div>
+    <span class="tag">AI optionnel</span>
+  </div>
+  <div class="chat-feed">
+    @for (message of chat.messages; track message) {
+      <div class="bubble" [class.user]="message.role === 'user'">
+        <span>{{ message.role === 'user' ? 'Vous' : 'Assistant' }}</span>
+        <p>{{ message.text }}</p>
+      </div>
+    } @empty {
+      <div class="chat-empty">
+        <span>✧</span>
+        <h3>Interrogez les comptes en langage naturel</h3>
+        <p>Essayez « Liste tous les comptes bancaires » ou « Quel est le solde du compte ... ? »</p>
+        <p class="muted">Démarrer le service chatbot avec une clé personnelle valide pour activer cette fonction.</p>
+      </div>
+    }
+    @if (chat.loading) {
+      <p class="muted">L'assistant réfléchit...</p>
+    }
+  </div>
+  <form class="chat-form" (ngSubmit)="chat.send()">
+    <input name="message" [(ngModel)]="chat.draft" placeholder="Écrivez votre question..." maxlength="3000" required>
+    <button class="btn primary" type="submit" [disabled]="chat.loading || !chat.draft.trim()">Envoyer →</button>
+  </form>
+</section>
