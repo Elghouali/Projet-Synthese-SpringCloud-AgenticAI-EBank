@@ -15,7 +15,7 @@
 <lz4.security.version>1.11.4</lz4.security.version>
 <snappy.security.version>1.1.10.9</snappy.security.version>
 </properties>
-<modules><module>discovery-service</module><module>config-service</module><module>customer-service</module><module>ebank-service</module><module>gateway-service</module><module>chatbot-service</module></modules>
+<modules><module>discovery-service</module><module>config-service</module><module>customer-service</module><module>ebank-service</module><module>gateway-service</module><module>credit-service</module><module>chatbot-service</module></modules>
 <dependencyManagement><dependencies>
 <dependency><groupId>at.yawk.lz4</groupId><artifactId>lz4-java</artifactId><version>${lz4.security.version}</version></dependency>
 <dependency><groupId>org.xerial.snappy</groupId><artifactId>snappy-java</artifactId><version>${snappy.security.version}</version></dependency>
