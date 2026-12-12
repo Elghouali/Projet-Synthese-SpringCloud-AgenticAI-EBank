@@ -23,6 +23,8 @@ RUN set -eu; \
       if [ "$attempt" -eq 4 ]; then exit 1; fi; \
       sleep "$((attempt * 15))"; \
     done
+# The base image ships an unused service manager with known vulnerabilities.
+RUN rm -f /usr/bin/pebble
 ARG MODULE
 WORKDIR /app
 COPY --from=builder /tmp/health-probe/HealthProbe.class /app/HealthProbe.class
