@@ -80,11 +80,11 @@ try {
       await page.goto('http://localhost:4200/comptes',{waitUntil:'domcontentloaded'});
       await heading('Comptes bancaires');
       await page.goto('http://localhost:4200/assistant',{waitUntil:'domcontentloaded'});
+      await page.waitForURL(url=>url.pathname===(advisor?'/assistant':'/')&&!url.hash,{timeout:30000});
       await heading(advisor?'Assistant bancaire intelligent':'Tableau de bord');
-      assert.equal(new URL(page.url()).pathname,advisor?'/assistant':'/');
       await page.goto('http://localhost:4200/page-inconnue',{waitUntil:'domcontentloaded'});
+      await page.waitForURL(url=>url.pathname==='/'&&!url.hash,{timeout:30000});
       await heading('Tableau de bord');
-      assert.equal(new URL(page.url()).pathname,'/');
       console.log('PASS: direct links, advisor route guard and unknown route redirect for',username);
       await page.getByRole('button',{name:'Déconnexion',exact:true}).click();
       await page.locator('#username').waitFor({timeout:30000});
