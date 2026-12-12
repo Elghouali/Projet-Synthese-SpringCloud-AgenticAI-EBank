@@ -1,4 +1,5 @@
 import {Routes} from '@angular/router';
+import {advisorGuard} from './advisor.guard';
 import {AccountsPage} from './pages/accounts/accounts.page';
 import {ChatPage} from './pages/chat/chat.page';
 import {CustomersPage} from './pages/customers/customers.page';
@@ -11,6 +12,7 @@ export const routes: Routes = [
   {
     path: 'assistant',
     component: ChatPage,
+    canActivate: [advisorGuard],
     data: {heading: 'Assistant bancaire intelligent'},
   },
   {path: '**', redirectTo: ''},
