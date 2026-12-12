@@ -76,6 +76,16 @@ try {
         assert.equal((await row(account.id).locator('.amount').innerText()).replace(/\s/g,''),'101,00MAD');
         console.log('PASS: actual browser create, decimal deposit and rejected overdraft');
       }
+      const heading=name=>page.getByRole('heading',{level:1,name,exact:true}).waitFor({timeout:30000});
+      await page.goto('http://localhost:4200/comptes',{waitUntil:'domcontentloaded'});
+      await heading('Comptes bancaires');
+      await page.goto('http://localhost:4200/assistant',{waitUntil:'domcontentloaded'});
+      await heading(advisor?'Assistant bancaire intelligent':'Tableau de bord');
+      assert.equal(new URL(page.url()).pathname,advisor?'/assistant':'/');
+      await page.goto('http://localhost:4200/page-inconnue',{waitUntil:'domcontentloaded'});
+      await heading('Tableau de bord');
+      assert.equal(new URL(page.url()).pathname,'/');
+      console.log('PASS: direct links, advisor route guard and unknown route redirect for',username);
       await page.getByRole('button',{name:'Déconnexion',exact:true}).click();
       await page.locator('#username').waitFor({timeout:30000});
       console.log('PASS: browser login, scoped API, role-specific interface and logout for',username);
