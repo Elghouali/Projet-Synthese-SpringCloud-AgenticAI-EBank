@@ -23,7 +23,7 @@ jobs:
           echo "EBANK_IMAGE_PREFIX=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"
           echo "EBANK_IMAGE_TAG=sha-${GITHUB_SHA}-run-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" >> "$GITHUB_ENV"
           bash -n scripts/package_images.sh
-      - name: Build seven application images
+      - name: Build all application images
         run: bash scripts/package_images.sh build
       - name: Scan built images for high and critical vulnerabilities
         run: bash scripts/package_images.sh scan

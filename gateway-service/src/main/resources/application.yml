@@ -21,6 +21,10 @@ spring:
               uri: lb://ebank-service
               predicates:
                 - Path=/api/accounts,/api/accounts/**
+            - id: credits
+              uri: lb://credit-service
+              predicates:
+                - Path=/api/credits,/api/credits/**
             - id: chatbot
               uri: lb://chatbot-service
               predicates:

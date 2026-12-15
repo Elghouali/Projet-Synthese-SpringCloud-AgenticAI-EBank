@@ -5,6 +5,7 @@ COPY discovery-service ./discovery-service
 COPY config-service ./config-service
 COPY customer-service ./customer-service
 COPY ebank-service ./ebank-service
+COPY credit-service ./credit-service
 COPY gateway-service ./gateway-service
 COPY chatbot-service ./chatbot-service
 COPY infra/docker/HealthProbe.java ./HealthProbe.java
