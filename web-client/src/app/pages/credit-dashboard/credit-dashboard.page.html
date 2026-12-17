@@ -1,0 +1,25 @@
+<section class="panel">
+  <h3>Période de dépôt</h3>
+  <form class="period" (ngSubmit)="load()">
+    <label>Du
+      <input type="date" name="from" [(ngModel)]="period.from">
+    </label>
+    <label>Au
+      <input type="date" name="to" [(ngModel)]="period.to">
+    </label>
+    <button class="btn primary" type="submit">Filtrer</button>
+    <button class="btn secondary" type="button" (click)="reset()">Toutes les dates</button>
+  </form>
+</section>
+@if (stats; as values) {
+  <section class="stats credit-stats">
+    <article><small>En attente</small><strong>{{ values.pending }}</strong><span>À traiter</span></article>
+    <article><small>Acceptées</small><strong>{{ values.accepted }}</strong><span>Décision favorable</span></article>
+    <article><small>Refusées</small><strong>{{ values.rejected }}</strong><span>Décision défavorable</span></article>
+    <article>
+      <small>Délai moyen de décision</small>
+      <strong class="small-num">{{ readableDelay(values.averageDecisionSeconds) }}</strong>
+      <span>Demandes traitées uniquement</span>
+    </article>
+  </section>
+}
