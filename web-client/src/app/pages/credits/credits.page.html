@@ -1,0 +1,72 @@
+<section class="split wide">
+  <article class="panel">
+    <div class="panel-top">
+      <h3>Demandes reçues</h3>
+      <span class="tag">{{ credits?.totalItems ?? 0 }}</span>
+    </div>
+    <label class="filter">Statut
+      <select name="statusFilter" [ngModel]="status" (ngModelChange)="filter($event)">
+        <option value="">Tous les statuts</option>
+        <option value="PENDING">En attente</option>
+        <option value="ACCEPTED">Acceptée</option>
+        <option value="REJECTED">Refusée</option>
+      </select>
+    </label>
+    @for (credit of credits?.items; track credit.reference) {
+      <div class="credit-row selectable" [class.selected]="credit.reference === selected?.reference" (click)="select(credit)" (keydown.enter)="select(credit)" tabindex="0" role="button">
+        <div>
+          <strong class="mono">{{ credit.reference }}</strong>
+          <small>{{ bank.customerName(credit.customerId) }} · {{ credit.createdAt | date: 'dd/MM/yyyy HH:mm' }} · {{ channelLabels[credit.channel] }}</small>
+        </div>
+        <div class="credit-side">
+          <span class="amount">{{ money(credit.amount) }}</span>
+          <span class="tag status" [class]="credit.status.toLowerCase()">{{ statusLabels[credit.status] }}</span>
+        </div>
+      </div>
+    } @empty {
+      <p class="empty">Aucune demande.</p>
+    }
+    @if (credits && credits.totalPages > 1) {
+      <div class="pager">
+        <button class="plain" [disabled]="credits.page === 0" (click)="load(credits.page - 1)">← Précédent</button>
+        <span class="muted">Page {{ credits.page + 1 }} / {{ credits.totalPages }}</span>
+        <button class="plain" [disabled]="credits.page + 1 >= credits.totalPages" (click)="load(credits.page + 1)">Suivant →</button>
+      </div>
+    }
+  </article>
+  <article class="panel detail">
+    @if (selected; as credit) {
+      <div class="panel-top">
+        <h3>Demande <span class="mono">{{ credit.reference }}</span></h3>
+        <span class="tag status" [class]="credit.status.toLowerCase()">{{ statusLabels[credit.status] }}</span>
+      </div>
+      <div class="recap">
+        <p>Client <strong>{{ bank.customerName(credit.customerId) }}</strong></p>
+        <p>Montant <strong class="amount">{{ money(credit.amount) }}</strong></p>
+        <p>Durée <strong>{{ credit.durationMonths }} mois</strong></p>
+        <p>Canal <strong>{{ channelLabels[credit.channel] }}</strong></p>
+        <p>Dépôt <strong>{{ credit.createdAt | date: 'dd/MM/yyyy HH:mm' }}</strong></p>
+        @if (credit.status !== 'PENDING') {
+          <p>Décision <strong>{{ credit.decidedAt | date: 'dd/MM/yyyy HH:mm' }}</strong></p>
+          <p>Motif <strong class="reason">{{ credit.reason }}</strong></p>
+        }
+      </div>
+      @if (credit.status === 'PENDING') {
+        <form (ngSubmit)="decide()">
+          <label>Décision
+            <select name="decision" [(ngModel)]="decision">
+              <option value="ACCEPTED">Accepter</option>
+              <option value="REJECTED">Refuser</option>
+            </select>
+          </label>
+          <label>Motif (obligatoire)
+            <textarea name="reason" rows="3" maxlength="500" [(ngModel)]="reason" required></textarea>
+          </label>
+          <button class="btn primary" type="submit" [disabled]="page.processing || !reason.trim()">Enregistrer la décision</button>
+        </form>
+      }
+    } @else {
+      <p class="empty">Sélectionnez une demande pour la consulter ou la traiter.</p>
+    }
+  </article>
+</section>
