@@ -43,7 +43,7 @@ case "${1:-}" in
     "${core[@]}" restart ebank-service
     python3 scripts/check_persistence.py /tmp/ebank-package-account-id
     python3 scripts/test_mcp.py
-    (cd web-client && npm run test:browser)
+    (cd web-client && npm run test:browser && npm run test:browser:credits)
     "${ai[@]}" pull openai-fixture
     "${ai[@]}" up --no-build --pull never -d --wait --wait-timeout 300
     python3 scripts/test_chatbot.py
