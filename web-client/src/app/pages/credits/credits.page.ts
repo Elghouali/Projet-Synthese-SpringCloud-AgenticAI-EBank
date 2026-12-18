@@ -42,6 +42,10 @@ export class CreditsPage implements OnInit {
     void this.loading.run(
       () => this.api.search(page, this.status),
       credits => {
+        if (!credits.items.length && page > 0) {
+          this.load(Math.max(0, credits.totalPages - 1));
+          return;
+        }
         this.credits = credits;
         this.selected = credits.items.find(credit => credit.reference === this.selected?.reference) ?? this.selected;
       },
@@ -50,9 +54,15 @@ export class CreditsPage implements OnInit {
   }
 
   filter(status: CreditStatus | ''): void {
+    this.page.clear();
     this.status = status;
     this.selected = null;
     this.load(0);
+  }
+
+  turnTo(page: number): void {
+    this.page.clear();
+    this.load(page);
   }
 
   select(credit: Credit): void {
@@ -71,6 +81,9 @@ export class CreditsPage implements OnInit {
       try {
         this.selected = await this.api.decide(reference, this.decision, this.reason.trim());
         this.page.notice = `Demande ${reference} : ${STATUS_LABELS[this.selected.status].toLowerCase()}.`;
+      } catch (error) {
+        this.selected = await this.api.get(reference).catch(() => this.selected);
+        throw error;
       } finally {
         this.load(this.credits?.page ?? 0);
       }

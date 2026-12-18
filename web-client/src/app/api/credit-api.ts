@@ -39,6 +39,10 @@ export class CreditApi {
     return firstValueFrom(this.http.get<CreditPage>('/api/credits', {params}));
   }
 
+  get(reference: string): Promise<Credit> {
+    return firstValueFrom(this.http.get<Credit>(`/api/credits/${encodeURIComponent(reference)}`));
+  }
+
   decide(reference: string, decision: CreditDecision, reason: string): Promise<Credit> {
     const path = `/api/credits/${encodeURIComponent(reference)}/decision`;
     return firstValueFrom(this.http.post<Credit>(path, {decision, reason}));

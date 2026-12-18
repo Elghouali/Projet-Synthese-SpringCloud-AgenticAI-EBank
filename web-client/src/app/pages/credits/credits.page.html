@@ -28,9 +28,9 @@
     }
     @if (credits && credits.totalPages > 1) {
       <div class="pager">
-        <button class="plain" [disabled]="credits.page === 0" (click)="load(credits.page - 1)">← Précédent</button>
+        <button class="plain" [disabled]="credits.page === 0" (click)="turnTo(credits.page - 1)">← Précédent</button>
         <span class="muted">Page {{ credits.page + 1 }} / {{ credits.totalPages }}</span>
-        <button class="plain" [disabled]="credits.page + 1 >= credits.totalPages" (click)="load(credits.page + 1)">Suivant →</button>
+        <button class="plain" [disabled]="credits.page + 1 >= credits.totalPages" (click)="turnTo(credits.page + 1)">Suivant →</button>
       </div>
     }
   </article>

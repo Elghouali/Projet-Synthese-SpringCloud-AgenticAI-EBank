@@ -78,6 +78,43 @@ try {
   assert.equal((await counter('Délai moyen').innerText()).trim(), '—');
   console.log('PASS: advisor filter, decision with a plain-text reason, dashboard counters and period');
 
+  await client.locator('input[name=creditAmount]').fill('20000');
+  await client.locator('input[name=creditDuration]').fill('12');
+  await client.getByRole('button', { name: 'Continuer' }).click();
+  await client.getByRole('button', { name: 'Confirmer le dépôt' }).click();
+  await client.locator('.reference').filter({ hasNotText: credit.reference }).waitFor();
+  const contested = (await client.locator('.reference').innerText()).trim();
+  const colleague = await login(browser, 'conseiller');
+  for (const page of [advisor, colleague]) {
+    await open(page, 'Demandes de crédit');
+    await page.locator('select[name=statusFilter]').selectOption('PENDING');
+    await row(page, contested).click();
+    await page.locator('textarea[name=reason]').fill(page === advisor ? 'Premier avis' : 'Second avis');
+  }
+  await advisor.getByRole('button', { name: 'Enregistrer la décision' }).click();
+  await advisor.locator('.detail .reason').getByText('Premier avis').waitFor();
+  await colleague.getByRole('button', { name: 'Enregistrer la décision' }).click();
+  await colleague.locator('.alert.err').getByText('déjà traitée').waitFor();
+  await colleague.locator('.detail .reason').getByText('Premier avis').waitFor();
+  assert.equal(await colleague.locator('textarea[name=reason]').count(), 0);
+  console.log('PASS: the second advisor gets a conflict and sees the recorded decision');
+
+  const sample = { ...credit, reference: 'CR-2026-SAMPLE', status: 'PENDING' };
+  let emptied = false;
+  await colleague.route(url => url.pathname === '/api/credits', route => {
+    const asked = Number(new URL(route.request().url()).searchParams.get('page'));
+    const items = asked === 1 && emptied ? [] : [sample];
+    return route.fulfill({ json: { items, page: asked, size: 10, totalItems: 11, totalPages: emptied ? 1 : 2 } });
+  });
+  await colleague.getByRole('button', { name: 'Actualiser' }).click();
+  await colleague.getByRole('button', { name: 'Suivant →' }).click();
+  await colleague.getByText('Page 2 / 2').waitFor();
+  emptied = true;
+  await colleague.getByRole('button', { name: 'Actualiser' }).click();
+  await colleague.getByText('Page 2 / 2').waitFor({ state: 'detached' });
+  await row(colleague, sample.reference).waitFor();
+  console.log('PASS: an emptied last page falls back to the previous one');
+
   await client.getByRole('button', { name: 'Actualiser' }).click();
   await row(client, credit.reference).getByText('Acceptée').waitFor();
   await client.goto(HOME + '/pilotage', { waitUntil: 'domcontentloaded' });

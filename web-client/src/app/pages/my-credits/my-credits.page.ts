@@ -43,6 +43,11 @@ export class MyCreditsPage implements OnInit {
     );
   }
 
+  turnTo(page: number): void {
+    this.page.clear();
+    this.load(page);
+  }
+
   prepare(): void {
     this.page.clear();
     this.submitted = null;
