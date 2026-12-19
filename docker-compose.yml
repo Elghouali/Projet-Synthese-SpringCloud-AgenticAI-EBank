@@ -77,6 +77,30 @@ services:
       interval: 5s
       timeout: 3s
       retries: 30
+  notification-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: notification
+      POSTGRES_USER: notification_app
+      POSTGRES_PASSWORD: ${NOTIFICATION_DB_PASSWORD:-local_notification_demo_only}
+    volumes: [notification-data:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U notification_app -d notification"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+  audit-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: audit
+      POSTGRES_USER: audit_app
+      POSTGRES_PASSWORD: ${AUDIT_DB_PASSWORD:-local_audit_demo_only}
+    volumes: [audit-data:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U audit_app -d audit"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
   discovery-service:
     build: {context: ., args: {MODULE: discovery-service}}
     ports: ["127.0.0.1:8761:8761"]
@@ -143,16 +167,64 @@ services:
       config-service: {condition: service_healthy}
       credit-db: {condition: service_healthy}
       keycloak: {condition: service_healthy}
+      kafka: {condition: service_healthy}
     environment:
       JWT_ISSUER: http://localhost:8180/realms/ebank
       JWT_JWKS: http://keycloak:8080/realms/ebank/protocol/openid-connect/certs
       EUREKA_URL: http://discovery-service:8761/eureka/
       CONFIG_SERVER_URL: http://config-service:8888
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
       SPRING_DATASOURCE_URL: jdbc:postgresql://credit-db:5432/credit
       SPRING_DATASOURCE_USERNAME: credit_app
       SPRING_DATASOURCE_PASSWORD: ${CREDIT_DB_PASSWORD:-local_credit_demo_only}
     healthcheck:
       test: ["CMD", "java", "-cp", "/app", "HealthProbe", "http://localhost:8084/actuator/health"]
+      interval: 5s
+      timeout: 4s
+      retries: 40
+  notification-service:
+    build: {context: ., args: {MODULE: notification-service}}
+    ports: ["127.0.0.1:8085:8085"]
+    depends_on:
+      discovery-service: {condition: service_healthy}
+      config-service: {condition: service_healthy}
+      notification-db: {condition: service_healthy}
+      keycloak: {condition: service_healthy}
+      kafka: {condition: service_healthy}
+    environment:
+      JWT_ISSUER: http://localhost:8180/realms/ebank
+      JWT_JWKS: http://keycloak:8080/realms/ebank/protocol/openid-connect/certs
+      EUREKA_URL: http://discovery-service:8761/eureka/
+      CONFIG_SERVER_URL: http://config-service:8888
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      SPRING_DATASOURCE_URL: jdbc:postgresql://notification-db:5432/notification
+      SPRING_DATASOURCE_USERNAME: notification_app
+      SPRING_DATASOURCE_PASSWORD: ${NOTIFICATION_DB_PASSWORD:-local_notification_demo_only}
+    healthcheck:
+      test: ["CMD", "java", "-cp", "/app", "HealthProbe", "http://localhost:8085/actuator/health"]
+      interval: 5s
+      timeout: 4s
+      retries: 40
+  audit-service:
+    build: {context: ., args: {MODULE: audit-service}}
+    ports: ["127.0.0.1:8086:8086"]
+    depends_on:
+      discovery-service: {condition: service_healthy}
+      config-service: {condition: service_healthy}
+      audit-db: {condition: service_healthy}
+      keycloak: {condition: service_healthy}
+      kafka: {condition: service_healthy}
+    environment:
+      JWT_ISSUER: http://localhost:8180/realms/ebank
+      JWT_JWKS: http://keycloak:8080/realms/ebank/protocol/openid-connect/certs
+      EUREKA_URL: http://discovery-service:8761/eureka/
+      CONFIG_SERVER_URL: http://config-service:8888
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      SPRING_DATASOURCE_URL: jdbc:postgresql://audit-db:5432/audit
+      SPRING_DATASOURCE_USERNAME: audit_app
+      SPRING_DATASOURCE_PASSWORD: ${AUDIT_DB_PASSWORD:-local_audit_demo_only}
+    healthcheck:
+      test: ["CMD", "java", "-cp", "/app", "HealthProbe", "http://localhost:8086/actuator/health"]
       interval: 5s
       timeout: 4s
       retries: 40
@@ -162,6 +234,8 @@ services:
     depends_on:
       ebank-service: {condition: service_healthy}
       credit-service: {condition: service_healthy}
+      notification-service: {condition: service_healthy}
+      audit-service: {condition: service_healthy}
     environment:
       JWT_ISSUER: http://localhost:8180/realms/ebank
       JWT_JWKS: http://keycloak:8080/realms/ebank/protocol/openid-connect/certs
@@ -181,5 +255,7 @@ volumes:
   customer-data:
   ebank-data:
   credit-data:
+  notification-data:
+  audit-data:
   keycloak-data:
   kafka-data:

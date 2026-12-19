@@ -25,6 +25,14 @@ spring:
               uri: lb://credit-service
               predicates:
                 - Path=/api/credits,/api/credits/**
+            - id: notifications
+              uri: lb://notification-service
+              predicates:
+                - Path=/api/notifications,/api/notifications/**
+            - id: audit
+              uri: lb://audit-service
+              predicates:
+                - Path=/api/audit/**
             - id: chatbot
               uri: lb://chatbot-service
               predicates:

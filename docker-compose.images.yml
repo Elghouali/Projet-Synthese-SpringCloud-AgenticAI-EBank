@@ -12,5 +12,9 @@ services:
     image: ${EBANK_IMAGE_PREFIX:?Set EBANK_IMAGE_PREFIX}/ebank-service:${EBANK_IMAGE_TAG:?Set EBANK_IMAGE_TAG}
   credit-service:
     image: ${EBANK_IMAGE_PREFIX:?Set EBANK_IMAGE_PREFIX}/credit-service:${EBANK_IMAGE_TAG:?Set EBANK_IMAGE_TAG}
+  notification-service:
+    image: ${EBANK_IMAGE_PREFIX:?Set EBANK_IMAGE_PREFIX}/notification-service:${EBANK_IMAGE_TAG:?Set EBANK_IMAGE_TAG}
+  audit-service:
+    image: ${EBANK_IMAGE_PREFIX:?Set EBANK_IMAGE_PREFIX}/audit-service:${EBANK_IMAGE_TAG:?Set EBANK_IMAGE_TAG}
   web-client:
     image: ${EBANK_IMAGE_PREFIX:?Set EBANK_IMAGE_PREFIX}/web-client:${EBANK_IMAGE_TAG:?Set EBANK_IMAGE_TAG}
