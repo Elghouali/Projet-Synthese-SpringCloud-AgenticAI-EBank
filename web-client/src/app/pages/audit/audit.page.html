@@ -1,0 +1,34 @@
+<section class="panel">
+  <h3>Rechercher une demande</h3>
+  <form class="period" (ngSubmit)="search()">
+    <label>Référence
+      <input name="auditReference" [(ngModel)]="reference" maxlength="32" required placeholder="CR-2026-…">
+    </label>
+    <button class="btn primary" type="submit" [disabled]="!reference.trim()">Afficher l’historique</button>
+  </form>
+</section>
+@if (searched) {
+  <section class="panel">
+    <div class="panel-top">
+      <h3>Historique <span class="mono">{{ searched }}</span></h3>
+      <span class="tag">{{ entries.length }} événement(s)</span>
+    </div>
+    @for (entry of entries; track entry.eventId) {
+      <div class="credit-row audit-row">
+        <div>
+          <strong>{{ eventLabels[entry.eventType] }}</strong>
+          <small>{{ entry.occurredAt | date: 'dd/MM/yyyy HH:mm:ss' }} · {{ bank.customerName(entry.customerId) }} · {{ channelLabels[entry.channel] }} · {{ entry.durationMonths }} mois</small>
+          @if (entry.reason) {
+            <small>Motif : {{ entry.reason }}</small>
+          }
+        </div>
+        <div class="credit-side">
+          <span class="amount">{{ money(entry.amount) }}</span>
+          <span class="tag status" [class]="entry.status.toLowerCase()">{{ statusLabels[entry.status] }}</span>
+        </div>
+      </div>
+    } @empty {
+      <p class="empty">Aucun événement pour cette référence.</p>
+    }
+  </section>
+}

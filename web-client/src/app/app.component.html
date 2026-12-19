@@ -11,10 +11,12 @@
       <button routerLink="/comptes" routerLinkActive="active">▤ <span>Comptes</span></button>
       @if (client) {
         <button routerLink="/mes-demandes" routerLinkActive="active">✎ <span>Mes demandes</span></button>
+        <button routerLink="/notifications" routerLinkActive="active">✉ <span>Notifications @if (notifications.unread) {<em class="badge">{{ notifications.unread }}</em>}</span></button>
       }
       @if (advisor) {
         <button routerLink="/credits" routerLinkActive="active">✎ <span>Demandes de crédit</span></button>
         <button routerLink="/pilotage" routerLinkActive="active">◔ <span>Pilotage crédit</span></button>
+        <button routerLink="/audit" routerLinkActive="active">≡ <span>Journal d’audit</span></button>
         <button routerLink="/assistant" routerLinkActive="active">✧ <span>Agent AI / MCP</span></button>
       }
     </nav>

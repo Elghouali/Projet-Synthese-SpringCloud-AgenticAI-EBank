@@ -1,0 +1,29 @@
+<section class="panel">
+  <div class="panel-top">
+    <h3>Décisions sur mes demandes</h3>
+    <span class="tag unread">{{ store.unread }} non lue(s)</span>
+  </div>
+  @if (store.unavailable) {
+    <p class="empty">Notifications momentanément indisponibles. Réessayez avec « Actualiser ».</p>
+  }
+  @for (notification of store.items; track notification.id) {
+    <div class="credit-row notification-row" [class.unread]="!notification.read">
+      <div>
+        <strong>Demande <span class="mono">{{ notification.reference }}</span> {{ statusLabels[notification.status].toLowerCase() }}</strong>
+        <small>{{ money(notification.amount) }} · {{ notification.decidedAt | date: 'dd/MM/yyyy HH:mm' }}</small>
+        <small class="reason">Motif : {{ notification.reason }}</small>
+      </div>
+      <div class="credit-side">
+        @if (notification.read) {
+          <span class="muted">Lue</span>
+        } @else {
+          <button class="plain" [disabled]="page.processing" (click)="read(notification)">Marquer comme lue</button>
+        }
+      </div>
+    </div>
+  } @empty {
+    @if (!store.unavailable) {
+      <p class="empty">Aucune notification.</p>
+    }
+  }
+</section>

@@ -38,3 +38,5 @@ textarea:focus { border-color: #67d6b5; }
 .filter { margin-bottom: 14px; }
 .panel form.period { flex-direction: row; align-items: flex-end; flex-wrap: wrap; }
 input[type='date'] { color-scheme: dark; }
+.badge { display: inline-block; min-width: 18px; margin-left: 6px; padding: 1px 6px; border-radius: 9px; background: #68dfbe; color: #092223; font-size: 11px; font-style: normal; text-align: center; }
+.notification-row.unread { border-left: 3px solid #68dfbe; padding-left: 14px; }
