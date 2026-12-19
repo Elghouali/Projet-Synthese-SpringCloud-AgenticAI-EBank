@@ -9,6 +9,8 @@ import ma.enset.synthese.credit.domain.CreditDecision;
 import ma.enset.synthese.credit.domain.CreditLimits;
 import ma.enset.synthese.credit.domain.CreditRequest;
 import ma.enset.synthese.credit.domain.ReferenceGenerator;
+import ma.enset.synthese.credit.messaging.CreditEvent;
+import ma.enset.synthese.credit.messaging.CreditOutbox;
 import ma.enset.synthese.credit.repo.CreditRequestRepository;
 import ma.enset.synthese.credit.repo.CreditRequestRepository.StatsRow;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -35,14 +37,16 @@ public class CreditService {
     private final CreditRequestRepository credits;
     private final CreditLimits limits;
     private final ReferenceGenerator references;
+    private final CreditOutbox outbox;
     private final Clock clock;
     private final TransactionTemplate transaction;
 
     public CreditService(CreditRequestRepository credits, CreditLimits limits, ReferenceGenerator references,
-                         Clock clock, PlatformTransactionManager transactionManager) {
+                         CreditOutbox outbox, Clock clock, PlatformTransactionManager transactionManager) {
         this.credits = credits;
         this.limits = limits;
         this.references = references;
+        this.outbox = outbox;
         this.clock = clock;
         this.transaction = new TransactionTemplate(transactionManager);
     }
@@ -73,6 +77,7 @@ public class CreditService {
     public CreditRequest decide(String reference, CreditDecision decision, String reason) {
         CreditRequest credit = credits.lockByReference(reference).orElseThrow(CreditService::notFound);
         credit.decide(decision, reason, clock.instant());
+        outbox.add(CreditEvent.decided(credit));
         return credit;
     }
 
@@ -87,8 +92,10 @@ public class CreditService {
     private CreditRequest create(SubmitCredit command) {
         Instant now = clock.instant();
         String reference = references.next(now.atZone(DepositPeriod.ZONE).getYear());
-        return credits.saveAndFlush(new CreditRequest(reference, command.customerId(), command.amount(),
-            command.durationMonths(), command.channel(), command.idempotencyKey(), now));
+        CreditRequest credit = credits.saveAndFlush(new CreditRequest(reference, command.customerId(),
+            command.amount(), command.durationMonths(), command.channel(), command.idempotencyKey(), now));
+        outbox.add(CreditEvent.requested(credit));
+        return credit;
     }
 
     private Optional<CreditRequest> findPrevious(SubmitCredit command) {
