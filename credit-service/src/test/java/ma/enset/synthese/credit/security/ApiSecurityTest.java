@@ -6,6 +6,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -13,12 +14,17 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.Optional;
 import java.util.UUID;
 import ma.enset.synthese.credit.api.CreditController;
+import ma.enset.synthese.credit.api.TelegramLinkController;
 import ma.enset.synthese.credit.domain.CreditChannel;
 import ma.enset.synthese.credit.domain.CreditRequest;
+import ma.enset.synthese.credit.domain.TelegramLink;
 import ma.enset.synthese.credit.service.CreditService;
 import ma.enset.synthese.credit.service.SubmitCredit;
+import ma.enset.synthese.credit.service.TelegramLinkService;
+import ma.enset.synthese.credit.service.TelegramLinkService.NewCode;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -36,8 +42,9 @@ import org.springframework.test.web.servlet.request.RequestPostProcessor;
  *
  * @author Dyae Errahmane ZOUHARI
  */
-@WebMvcTest(controllers = CreditController.class,
-    properties = {"spring.cloud.config.enabled=false", "eureka.client.enabled=false"})
+@WebMvcTest(controllers = {CreditController.class, TelegramLinkController.class},
+    properties = {"spring.cloud.config.enabled=false", "eureka.client.enabled=false",
+        "spring.ai.mcp.server.enabled=false", "app.telegram.bot-username=ebank_demo_bot"})
 @Import(SecurityConfig.class)
 class ApiSecurityTest {
 
@@ -50,6 +57,8 @@ class ApiSecurityTest {
     private JwtDecoder decoder;
     @MockitoBean
     private CreditService credits;
+    @MockitoBean
+    private TelegramLinkService links;
 
     @Test
     void anonymousIsRejectedEverywhere() throws Exception {
@@ -116,6 +125,34 @@ class ApiSecurityTest {
     }
 
     @Test
+    void onlyTheCreditChannelReachesMcp() throws Exception {
+        mvc.perform(post("/mcp")).andExpect(status().isUnauthorized());
+        for (String role : new String[] {"CLIENT", "ADVISOR", "MCP_SERVICE", "BOT_ADAPTER"}) {
+            mvc.perform(post("/mcp").with(role(role))).andExpect(status().isForbidden());
+        }
+        mvc.perform(post("/mcp").with(role("CREDIT_CHANNEL"))).andExpect(status().isNotFound());
+        mvc.perform(get("/api/credits").with(role("CREDIT_CHANNEL"))).andExpect(status().isForbidden());
+    }
+
+    @Test
+    void telegramLinkBelongsToTheSignedInClient() throws Exception {
+        when(links.createCode(1L)).thenReturn(new NewCode("ABCDEFGH23", Instant.EPOCH));
+        when(links.linkOf(1L)).thenReturn(Optional.of(new TelegramLink(123456789L, 1L, Instant.EPOCH)));
+
+        mvc.perform(post("/api/telegram/link-codes")).andExpect(status().isUnauthorized());
+        mvc.perform(post("/api/telegram/link-codes").with(advisor())).andExpect(status().isForbidden());
+        mvc.perform(post("/api/telegram/link-codes").with(client("1")))
+            .andExpect(status().isCreated())
+            .andExpect(jsonPath("$.deepLink").value("https://t.me/ebank_demo_bot?start=ABCDEFGH23"));
+        mvc.perform(get("/api/telegram/link").with(client("1")))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.linked").value(true))
+            .andExpect(jsonPath("$.telegramAccount").value("•••789"));
+        mvc.perform(delete("/api/telegram/link").with(client("1"))).andExpect(status().isNoContent());
+        verify(links).unlink(1L);
+    }
+
+    @Test
     void unknownRoutesAreDenied() throws Exception {
         mvc.perform(get("/api/other").with(advisor())).andExpect(status().isForbidden());
         mvc.perform(get("/error").with(advisor())).andExpect(status().isForbidden());
@@ -134,6 +171,10 @@ class ApiSecurityTest {
     }
 
     private static RequestPostProcessor advisor() {
-        return jwt().authorities(new SimpleGrantedAuthority("ROLE_ADVISOR"));
+        return role("ADVISOR");
+    }
+
+    private static RequestPostProcessor role(String role) {
+        return jwt().authorities(new SimpleGrantedAuthority("ROLE_" + role));
     }
 }

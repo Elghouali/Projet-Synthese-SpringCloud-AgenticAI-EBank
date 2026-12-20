@@ -24,7 +24,7 @@ spring:
             - id: credits
               uri: lb://credit-service
               predicates:
-                - Path=/api/credits,/api/credits/**
+                - Path=/api/credits,/api/credits/**,/api/telegram/**
             - id: notifications
               uri: lb://notification-service
               predicates:

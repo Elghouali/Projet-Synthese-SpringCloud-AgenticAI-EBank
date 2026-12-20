@@ -30,7 +30,7 @@ import org.springframework.security.web.SecurityFilterChain;
 @Configuration
 public class SecurityConfig {
 
-    private static final Set<String> KNOWN_ROLES = Set.of("CLIENT", "ADVISOR");
+    private static final Set<String> KNOWN_ROLES = Set.of("CLIENT", "ADVISOR", "CREDIT_CHANNEL");
 
     @Bean
     JwtDecoder jwtDecoder(@Value("${app.security.issuer}") String issuer,
@@ -57,10 +57,14 @@ public class SecurityConfig {
             .authorizeHttpRequests(requests -> requests
                 .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                 .requestMatchers("/actuator/health", "/actuator/health/**").permitAll()
+                .requestMatchers("/mcp", "/mcp/**").hasRole("CREDIT_CHANNEL")
                 .requestMatchers(HttpMethod.POST, "/api/credits").hasRole("CLIENT")
                 .requestMatchers(HttpMethod.POST, "/api/credits/*/decision").hasRole("ADVISOR")
                 .requestMatchers(HttpMethod.GET, "/api/credits/stats").hasRole("ADVISOR")
                 .requestMatchers(HttpMethod.GET, "/api/credits", "/api/credits/*").hasAnyRole("CLIENT", "ADVISOR")
+                .requestMatchers(HttpMethod.POST, "/api/telegram/link-codes").hasRole("CLIENT")
+                .requestMatchers(HttpMethod.GET, "/api/telegram/link").hasRole("CLIENT")
+                .requestMatchers(HttpMethod.DELETE, "/api/telegram/link").hasRole("CLIENT")
                 .anyRequest().denyAll())
             .oauth2ResourceServer(server -> server.jwt(jwt -> jwt.jwtAuthenticationConverter(roles)))
             .build();
