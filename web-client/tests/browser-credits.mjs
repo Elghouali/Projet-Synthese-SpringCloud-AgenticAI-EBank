@@ -117,6 +117,31 @@ try {
 
   await client.getByRole('button', { name: 'Actualiser' }).click();
   await row(client, credit.reference).getByText('Acceptée').waitFor();
+  const notification = client.locator('.notification-row').filter({ hasText: credit.reference });
+  const both = client.locator('.notification-row').filter({ hasText: new RegExp(credit.reference + '|' + contested) });
+  await open(client, 'Notifications');
+  for (let attempt = 0; attempt < 20 && (await both.count()) < 2; attempt++) {
+    await client.waitForTimeout(1000);
+    await client.getByRole('button', { name: 'Actualiser' }).click();
+  }
+  assert.equal(await both.count(), 2);
+  assert.equal(await notification.count(), 1);
+  assert.equal(await notification.locator('.reason b').count(), 0);
+  const unread = Number(await client.locator('nav .badge').innerText());
+  await notification.getByRole('button', { name: 'Marquer comme lue' }).click();
+  await notification.getByText('Lue', { exact: true }).waitFor();
+  const remaining = client.locator('nav .badge');
+  assert.equal(await remaining.count() ? Number(await remaining.innerText()) : 0, unread - 1);
+  console.log('PASS: client reads the decision notification and the unread count drops');
+
+  await open(advisor, 'Journal d’audit');
+  await advisor.locator('input[name=auditReference]').fill(credit.reference.toLowerCase());
+  await advisor.getByRole('button', { name: 'Afficher l’historique' }).click();
+  await advisor.locator('.audit-row').nth(1).waitFor();
+  const history = await advisor.locator('.audit-row strong').allInnerTexts();
+  assert.deepEqual(history, ['Dépôt de la demande', 'Décision du conseiller']);
+  console.log('PASS: advisor finds the ordered history by reference');
+
   await client.goto(HOME + '/pilotage', { waitUntil: 'domcontentloaded' });
   await client.waitForURL(url => url.pathname === '/' && !url.hash, { timeout: 30000, waitUntil: 'domcontentloaded' });
   console.log('PASS: client sees the decision and cannot open the advisor dashboard');
