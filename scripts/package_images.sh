@@ -3,7 +3,7 @@
 set -euo pipefail
 : "${EBANK_IMAGE_PREFIX:?missing prefix}"
 : "${EBANK_IMAGE_TAG:?missing tag}"
-services=(discovery-service config-service gateway-service customer-service ebank-service credit-service chatbot-service web-client)
+services=(discovery-service config-service gateway-service customer-service ebank-service credit-service notification-service audit-service chatbot-service web-client)
 core=(docker compose -f docker-compose.yml -f docker-compose.images.yml)
 ai=("${core[@]}" -f docker-compose.ai.yml -f docker-compose.ai.images.yml -f docker-compose.test-ai.yml)
 image() { printf '%s/%s:%s' "$EBANK_IMAGE_PREFIX" "$1" "$EBANK_IMAGE_TAG"; }
@@ -33,12 +33,13 @@ case "${1:-}" in
     exit "$failed"
     ;;
   test)
-    "${core[@]}" pull keycloak kafka customer-db ebank-db credit-db
+    "${core[@]}" pull keycloak kafka customer-db ebank-db credit-db notification-db audit-db
     "${core[@]}" up --no-build --pull never -d --wait --wait-timeout 300
     python3 scripts/smoke_test.py /tmp/ebank-package-account-id
     python3 scripts/test_transfers.py
     python3 scripts/test_data_integrity.py
     python3 scripts/test_credits.py
+    COMPOSE_FILE=docker-compose.yml:docker-compose.images.yml python3 scripts/test_credit_events.py
     COMPOSE_FILE=docker-compose.yml:docker-compose.images.yml python3 scripts/test_resilience.py
     "${core[@]}" restart ebank-service
     python3 scripts/check_persistence.py /tmp/ebank-package-account-id
