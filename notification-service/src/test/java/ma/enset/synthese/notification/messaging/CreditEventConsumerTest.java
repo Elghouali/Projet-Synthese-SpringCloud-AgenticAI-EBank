@@ -68,6 +68,19 @@ class CreditEventConsumerTest {
     }
 
     @Test
+    void unreadNotificationsComeFirst() throws Exception {
+        send(decision(UUID.randomUUID()));
+        send(decision(UUID.randomUUID()));
+        awaitCount(2);
+        Long newest = service.latest(1L).getFirst().getId();
+
+        service.markRead(newest, 1L);
+
+        assertThat(service.latest(1L)).last().satisfies(last -> assertThat(last.getId()).isEqualTo(newest));
+        assertThat(service.unread(1L)).isOne();
+    }
+
+    @Test
     void replayedEventIsStoredOnce() throws Exception {
         String decision = decision(UUID.randomUUID());
         send(decision);

@@ -158,8 +158,12 @@ class CreditOutboxTest {
     @Test
     void nothingIsSentBeforeTheTopicsExist() {
         submit();
-        when(admin.initialize()).thenReturn(false, true);
+        when(admin.initialize())
+            .thenReturn(false)
+            .thenThrow(new IllegalStateException("broker down"))
+            .thenReturn(true);
 
+        publisher.publishWaitingEvents();
         publisher.publishWaitingEvents();
         verify(kafka, times(0)).send(any(), any(), any());
 

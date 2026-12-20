@@ -42,7 +42,7 @@ public class NotificationService {
     }
 
     public List<Notification> latest(Long customerId) {
-        return notifications.findTop100ByCustomerIdOrderByIdDesc(customerId);
+        return notifications.latestUnreadFirst(customerId);
     }
 
     public long unread(Long customerId) {

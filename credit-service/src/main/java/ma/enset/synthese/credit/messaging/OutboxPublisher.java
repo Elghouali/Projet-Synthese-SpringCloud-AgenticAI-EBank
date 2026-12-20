@@ -48,7 +48,10 @@ public class OutboxPublisher {
 
     private boolean publish(OutboxEvent event) {
         try {
-            if (!topicsReady && !(topicsReady = admin.initialize())) {
+            if (!topicsReady) {
+                topicsReady = admin.initialize();
+            }
+            if (!topicsReady) {
                 return false;
             }
             kafka.send(KafkaTopics.CREDIT_EVENTS, event.getReference(), event.getPayload())
@@ -56,7 +59,8 @@ public class OutboxPublisher {
         } catch (InterruptedException interrupted) {
             Thread.currentThread().interrupt();
             return false;
-        } catch (ExecutionException | TimeoutException | KafkaException failure) {
+        } catch (ExecutionException | TimeoutException | KafkaException | IllegalStateException failure) {
+            topicsReady = false;
             LOG.warn("Kafka unavailable, event {} stays in the outbox ({})", event.getEventId(),
                 failure.getClass().getSimpleName());
             return false;
