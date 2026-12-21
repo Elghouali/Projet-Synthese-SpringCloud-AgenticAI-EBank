@@ -17,6 +17,9 @@ services:
       CONFIG_SERVER_URL: http://config-service:8888
       CUSTOMER_MCP_URL: http://customer-service:8081
       EBANK_MCP_URL: http://ebank-service:8082
+      CREDIT_MCP_URL: http://credit-service:8084
+      CREDIT_CHANNEL_CLIENT_SECRET: ${CREDIT_CHANNEL_CLIENT_SECRET:-local_credit_channel_demo_only}
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
       OPENAI_API_KEY: ${OPENAI_API_KEY:?Set a new OPENAI_API_KEY in .env before enabling AI}
       OPENAI_MODEL: ${OPENAI_MODEL:-gpt-4.1-mini}
     healthcheck:

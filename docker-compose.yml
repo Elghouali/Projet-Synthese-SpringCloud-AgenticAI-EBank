@@ -176,6 +176,7 @@ services:
       CONFIG_SERVER_URL: http://config-service:8888
       KAFKA_BOOTSTRAP_SERVERS: kafka:9092
       SPRING_DATASOURCE_URL: jdbc:postgresql://credit-db:5432/credit
+      TELEGRAM_BOT_USERNAME: ${TELEGRAM_BOT_USERNAME:-}
       SPRING_DATASOURCE_USERNAME: credit_app
       SPRING_DATASOURCE_PASSWORD: ${CREDIT_DB_PASSWORD:-local_credit_demo_only}
     healthcheck:
