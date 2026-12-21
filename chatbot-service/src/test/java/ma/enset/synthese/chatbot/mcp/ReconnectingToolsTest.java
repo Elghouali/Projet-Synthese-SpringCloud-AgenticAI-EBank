@@ -8,10 +8,10 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import io.modelcontextprotocol.spec.McpTransportSessionNotFoundException;
 import java.net.http.HttpTimeoutException;
 import org.junit.jupiter.api.Test;
 import org.springframework.ai.tool.ToolCallback;
+import org.springframework.ai.tool.ToolCallbackProvider;
 
 /**
  *
@@ -26,7 +26,7 @@ class ReconnectingToolsTest {
     @Test
     void aRestartedServerIsCalledAgainOnce() {
         when(tool.call(any(), any()))
-            .thenThrow(new IllegalStateException(new McpTransportSessionNotFoundException("old")))
+            .thenThrow(new RuntimeException("MCP session with server terminated"))
             .thenReturn("accounts");
 
         assertThat(reconnecting.call("{}", null)).isEqualTo("accounts");
@@ -34,7 +34,18 @@ class ReconnectingToolsTest {
     }
 
     @Test
-    void otherFailuresAreNotRepeated() {
+    void toolsAreListedAgainWhenBothServersWereRestarted() {
+        ToolCallbackProvider provider = mock(ToolCallbackProvider.class);
+        when(provider.getToolCallbacks())
+            .thenThrow(new RuntimeException("MCP session with server terminated"))
+            .thenThrow(new RuntimeException("MCP session with server terminated"))
+            .thenReturn(new ToolCallback[] {tool});
+
+        assertThat(new ReconnectingTools(provider).getToolCallbacks()).hasSize(1);
+    }
+
+    @Test
+    void timeoutsAreNotRepeated() {
         when(tool.call(any(), any()))
             .thenThrow(new IllegalStateException(new HttpTimeoutException("slow")));
 

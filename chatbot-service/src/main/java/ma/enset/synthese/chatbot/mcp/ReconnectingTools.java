@@ -13,6 +13,8 @@ import org.springframework.ai.tool.metadata.ToolMetadata;
  */
 public class ReconnectingTools implements ToolCallbackProvider {
 
+    private static final int BANKING_SERVERS = 2;
+
     private final ToolCallbackProvider tools;
 
     public ReconnectingTools(ToolCallbackProvider tools) {
@@ -21,7 +23,7 @@ public class ReconnectingTools implements ToolCallbackProvider {
 
     @Override
     public ToolCallback[] getToolCallbacks() {
-        return Arrays.stream(LostConnection.retryOnce(tools::getToolCallbacks))
+        return Arrays.stream(LostConnection.retry(BANKING_SERVERS, tools::getToolCallbacks))
             .map(ReconnectingTool::new)
             .toArray(ToolCallback[]::new);
     }
