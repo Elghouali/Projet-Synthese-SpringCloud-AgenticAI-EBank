@@ -42,3 +42,11 @@ management:
     web:
       exposure:
         include: health,info
+app:
+  credit-mcp:
+    url: ${CREDIT_MCP_URL:http://localhost:8084}
+    client-secret: ${CREDIT_CHANNEL_CLIENT_SECRET:local_credit_channel_demo_only}
+  telegram:
+    token: ${TELEGRAM_BOT_TOKEN:}
+    api-url: ${TELEGRAM_API_URL:https://api.telegram.org}
+    poll-timeout: 25s
