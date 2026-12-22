@@ -109,8 +109,8 @@ def main():
     assert expect(200, http(f"/api/notifications/{notification['id']}/read", amina, 'POST'))['read'] is True
     print("PASS: another client cannot see or read the notification")
 
-    events = [(key, value) for key, value in records(TOPIC) if json.loads(value)['reference'] == reference]
-    assert len(events) == 2 and all(key == reference for key, _ in events), events
+    events = [(key, value) for key, value in records(TOPIC) if key == reference]
+    assert [json.loads(value)['reference'] for _, value in events] == [reference, reference], events
     decision = events[1][1]
     fields = json.loads(decision)
     assert fields['eventType'] == 'CREDIT_DECIDED' and fields['version'] == 1 and fields['channel'] == 'ANGULAR'
