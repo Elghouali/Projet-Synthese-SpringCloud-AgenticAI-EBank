@@ -61,7 +61,7 @@ jobs:
 
   integration:
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
       - name: Build and start banking stack
@@ -108,7 +108,16 @@ jobs:
         env:
           COMPOSE_FILE: docker-compose.yml:docker-compose.ai.yml:docker-compose.test-ai.yml
           OPENAI_API_KEY: fixture-not-a-real-secret
-        run: python3 scripts/test_telegram.py
+        run: |
+          python3 scripts/test_telegram.py
+          (cd web-client && npm run test:browser:telegram)
+      - name: Replay the demonstration of the subject twice
+        env:
+          COMPOSE_FILE: docker-compose.yml:docker-compose.ai.yml:docker-compose.test-ai.yml
+          OPENAI_API_KEY: fixture-not-a-real-secret
+        run: |
+          python3 scripts/demo_v2.py
+          python3 scripts/demo_v2.py
       - name: Collect diagnostics on failure
         if: failure()
         run: |

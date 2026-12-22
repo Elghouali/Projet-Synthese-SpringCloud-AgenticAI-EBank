@@ -6,7 +6,8 @@
     "start": "ng serve --host 0.0.0.0 --port 4200 --proxy-config proxy.conf.json",
     "build": "ng build",
     "test:browser": "node tests/browser-smoke.mjs",
-    "test:browser:credits": "node tests/browser-credits.mjs"
+    "test:browser:credits": "node tests/browser-credits.mjs",
+    "test:browser:telegram": "node tests/browser-telegram.mjs"
   },
   "dependencies": {
     "@angular/animations": "^21.2.27",

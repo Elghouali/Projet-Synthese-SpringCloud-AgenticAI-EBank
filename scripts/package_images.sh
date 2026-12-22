@@ -45,9 +45,12 @@ case "${1:-}" in
     python3 scripts/check_persistence.py /tmp/ebank-package-account-id
     python3 scripts/test_mcp.py
     (cd web-client && npm run test:browser && npm run test:browser:credits)
-    "${ai[@]}" pull openai-fixture
+    "${ai[@]}" pull openai-fixture telegram-fixture
     "${ai[@]}" up --no-build --pull never -d --wait --wait-timeout 300
     python3 scripts/test_chatbot.py
+    export COMPOSE_FILE=docker-compose.yml:docker-compose.images.yml:docker-compose.ai.yml:docker-compose.ai.images.yml:docker-compose.test-ai.yml
+    python3 scripts/test_telegram.py
+    python3 scripts/demo_v2.py
     ;;
   diagnostics)
     "${ai[@]}" ps || true
