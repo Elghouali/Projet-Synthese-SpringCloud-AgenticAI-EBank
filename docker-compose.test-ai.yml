@@ -9,10 +9,25 @@ services:
       interval: 3s
       timeout: 4s
       retries: 20
+  telegram-fixture:
+    image: python:3.12-alpine
+    command: ["python", "/fixture/telegram_stub.py"]
+    environment:
+      TELEGRAM_BOT_TOKEN: fixture-telegram-token
+    ports: ["127.0.0.1:8099:8099"]
+    volumes: ["./scripts/fixtures:/fixture:ro"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen(\"http://127.0.0.1:8099/health\", timeout=2)"]
+      interval: 3s
+      timeout: 4s
+      retries: 20
   chatbot-service:
     depends_on:
+      telegram-fixture: {condition: service_healthy}
       openai-fixture: {condition: service_healthy}
     environment:
       OPENAI_API_KEY: fixture-not-a-real-secret
       OPENAI_BASE_URL: http://openai-fixture:8000/v1
       OPENAI_MODEL: fixture
+      TELEGRAM_BOT_TOKEN: fixture-telegram-token
+      TELEGRAM_API_URL: http://telegram-fixture:8099
