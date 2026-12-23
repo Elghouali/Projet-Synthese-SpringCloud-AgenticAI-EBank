@@ -36,7 +36,8 @@ public class TelegramPoller implements SmartLifecycle {
     @Override
     public void start() {
         LOG.info("Telegram bot started, private chats only");
-        worker = Thread.ofPlatform().name("telegram-poller").daemon().start(this::poll);
+        worker = Thread.ofPlatform().name("telegram-poller").daemon().unstarted(this::poll);
+        worker.start();
     }
 
     @Override
@@ -64,6 +65,9 @@ public class TelegramPoller implements SmartLifecycle {
                 }
             } catch (TelegramUnavailableException unavailable) {
                 LOG.warn("Telegram unavailable: {}", unavailable.getMessage());
+                pause();
+            } catch (RuntimeException failure) {
+                LOG.warn("Telegram polling failed: {}", failure.getClass().getSimpleName());
                 pause();
             }
         }

@@ -1,5 +1,6 @@
 package ma.enset.synthese.chatbot.telegram;
 
+import java.time.Duration;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -10,6 +11,7 @@ import org.springframework.ai.chat.client.advisor.MessageChatMemoryAdvisor;
 import org.springframework.ai.chat.memory.ChatMemory;
 import org.springframework.ai.chat.memory.InMemoryChatMemoryRepository;
 import org.springframework.ai.chat.memory.MessageWindowChatMemory;
+import org.springframework.ai.openai.OpenAiChatOptions;
 import org.springframework.stereotype.Component;
 
 /**
@@ -20,6 +22,7 @@ import org.springframework.stereotype.Component;
 public class DraftAssistant {
 
     private static final Logger LOG = LoggerFactory.getLogger(DraftAssistant.class);
+    private static final Duration TIMEOUT = Duration.ofSeconds(10);
     private static final int MEMORY_SIZE = 6;
     private static final int MAX_LENGTH = 500;
     private static final String INSTRUCTIONS = """
@@ -40,6 +43,7 @@ public class DraftAssistant {
         this.drafts = drafts;
         this.chat = builder
             .defaultSystem(INSTRUCTIONS)
+            .defaultOptions(OpenAiChatOptions.builder().timeout(TIMEOUT))
             .defaultTools(new DraftTool(drafts))
             .defaultAdvisors(MessageChatMemoryAdvisor.builder(memory).build())
             .build();

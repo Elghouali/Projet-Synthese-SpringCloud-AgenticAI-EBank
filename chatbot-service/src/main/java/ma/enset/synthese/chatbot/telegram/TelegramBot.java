@@ -33,6 +33,9 @@ public class TelegramBot {
         Connectez-vous à E-Bank, ouvrez « Lier mon Telegram », puis envoyez ici : /lier CODE""";
     private static final String ASK_AMOUNT = "Quel montant souhaitez-vous, en MAD ? Exemple : 50000";
     private static final String ASK_DURATION = "Sur quelle durée ? Exemple : 48 mois ou 4 ans";
+    private static final String UNCERTAIN = """
+        Votre demande est peut-être déposée, mais la réponse n'est pas arrivée.
+        Appuyez sur « Réessayer » : elle ne sera pas créée deux fois.""";
     private static final String UNAVAILABLE =
         "Le service de crédit est momentanément indisponible. Réessayez dans un instant.";
 
@@ -108,7 +111,9 @@ public class TelegramBot {
         String reply = switch (credit.link(code, user)) {
             case LINKED -> {
                 forget(user);
-                yield "Compte lié. Envoyez /credit pour préparer une demande.";
+                yield """
+                    Compte lié. Envoyez /credit pour préparer une demande.
+                    Si vous n'avez pas créé ce code vous-même, ne déposez rien et prévenez votre conseiller.""";
             }
             case INVALID_CODE -> "Code incorrect, expiré ou déjà utilisé. Créez un nouveau code dans E-Bank.";
             case ALREADY_LINKED -> "Un lien existe déjà. Déliez-le d'abord dans E-Bank, page « Lier mon Telegram ».";
@@ -117,7 +122,16 @@ public class TelegramBot {
         api.send(user, reply);
     }
 
+    private boolean askToRetry(long user) {
+        Optional<Draft> uncertain = drafts.find(user).filter(Draft::isUncertain);
+        uncertain.ifPresent(draft -> api.send(user, UNCERTAIN, new Button("Réessayer", CONFIRM + draft.id())));
+        return uncertain.isPresent();
+    }
+
     private void startCredit(long user) {
+        if (askToRetry(user)) {
+            return;
+        }
         if (!credit.isLinked(user)) {
             api.send(user, NOT_LINKED);
             return;
@@ -127,12 +141,18 @@ public class TelegramBot {
     }
 
     private void cancel(long user) {
+        if (askToRetry(user)) {
+            return;
+        }
         boolean open = drafts.find(user).filter(draft -> !draft.isSubmitted()).isPresent();
         forget(user);
         api.send(user, open ? "Demande abandonnée. Rien n'a été envoyé." : "Aucune demande en cours.");
     }
 
     private void onFreeText(long user, String text) {
+        if (askToRetry(user)) {
+            return;
+        }
         if (!credit.isLinked(user)) {
             api.send(user, NOT_LINKED);
             return;
@@ -192,7 +212,15 @@ public class TelegramBot {
     }
 
     private void submit(long user, Draft draft) {
-        Submission submission = credit.submit(user, draft.amount(), draft.durationMonths(), draft.id());
+        drafts.markSent(user, draft);
+        Submission submission;
+        try {
+            submission = credit.submit(user, draft.amount(), draft.durationMonths(), draft.id());
+        } catch (CreditUnavailableException noAnswer) {
+            LOG.warn("Credit submission without answer: {}", noAnswer.getMessage());
+            askToRetry(user);
+            return;
+        }
         if (submission.accepted()) {
             drafts.markSubmitted(user, draft, submission.reference());
             assistant.forget(user);

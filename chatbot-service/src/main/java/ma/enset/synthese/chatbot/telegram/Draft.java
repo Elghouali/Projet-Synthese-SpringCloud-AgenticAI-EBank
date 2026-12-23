@@ -8,7 +8,8 @@ import java.util.UUID;
  *
  * @author Yousef ELHAID
  */
-public record Draft(UUID id, BigDecimal amount, Integer durationMonths, Instant expiresAt, String reference) {
+public record Draft(UUID id, BigDecimal amount, Integer durationMonths, Instant expiresAt, boolean sent,
+                    String reference) {
 
     public boolean isComplete() {
         return amount != null && durationMonths != null;
@@ -18,7 +19,19 @@ public record Draft(UUID id, BigDecimal amount, Integer durationMonths, Instant 
         return reference != null;
     }
 
+    public boolean isUncertain() {
+        return sent && reference == null;
+    }
+
+    boolean isAlive(Instant now) {
+        return isUncertain() || now.isBefore(expiresAt);
+    }
+
+    Draft asSent() {
+        return new Draft(id, amount, durationMonths, expiresAt, true, null);
+    }
+
     Draft submittedAs(String creditReference) {
-        return new Draft(id, amount, durationMonths, expiresAt, creditReference);
+        return new Draft(id, amount, durationMonths, expiresAt, true, creditReference);
     }
 }

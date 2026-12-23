@@ -117,12 +117,35 @@ class TelegramBotTest {
         String confirm = prepareDraft();
 
         tap(confirm);
-        assertThat(lastMessage()).contains("indisponible");
+        assertThat(lastMessage()).contains("peut-être déposée");
+        when(clock.instant()).thenReturn(NOW.plus(Drafts.LIFETIME).plusSeconds(1));
         tap(confirm);
 
         assertThat(lastMessage()).contains(ACCEPTED.reference());
         verify(credit, atLeastOnce())
             .submit(eq(USER), any(), eq(48), eq(UUID.fromString(confirm.substring(3))));
+    }
+
+    @Test
+    void lostAnswerBlocksCancelAndNewRequestsUntilTheRetry() {
+        when(credit.submit(anyLong(), any(), anyInt(), any()))
+            .thenThrow(new CreditUnavailableException("timeout"))
+            .thenReturn(ACCEPTED);
+        String confirm = prepareDraft();
+        tap(confirm);
+
+        for (String text : new String[] {"/annuler", "/credit", "je veux 80 000 sur 5 ans"}) {
+            say(text);
+            assertThat(lastMessage()).contains("peut-être déposée").doesNotContain("Rien n'a été envoyé");
+        }
+        tap("no:" + confirm.substring(3));
+        assertThat(lastMessage()).contains("peut-être déposée");
+        verifyNoInteractionsWithTheModel();
+
+        tap(confirm);
+        assertThat(lastMessage()).contains(ACCEPTED.reference());
+        say("/credit");
+        assertThat(lastMessage()).startsWith("Quel montant");
     }
 
     @Test
@@ -168,6 +191,10 @@ class TelegramBotTest {
         say("je veux un crédit");
 
         assertThat(lastMessage()).contains("/credit");
+    }
+
+    private void verifyNoInteractionsWithTheModel() {
+        verify(assistant, never()).read(anyLong(), any());
     }
 
     private String prepareDraft() {

@@ -43,11 +43,15 @@ public class Drafts {
 
     public Optional<Draft> find(long telegramUserId) {
         Instant now = clock.instant();
-        return Optional.ofNullable(drafts.get(telegramUserId)).filter(draft -> now.isBefore(draft.expiresAt()));
+        return Optional.ofNullable(drafts.get(telegramUserId)).filter(draft -> draft.isAlive(now));
+    }
+
+    public void markSent(long telegramUserId, Draft draft) {
+        drafts.put(telegramUserId, draft.asSent());
     }
 
     public void markSubmitted(long telegramUserId, Draft draft, String reference) {
-        drafts.replace(telegramUserId, draft, draft.submittedAs(reference));
+        drafts.put(telegramUserId, draft.submittedAs(reference));
     }
 
     public void remove(long telegramUserId) {
@@ -56,8 +60,8 @@ public class Drafts {
 
     private Draft store(long telegramUserId, BigDecimal amount, Integer durationMonths) {
         Instant now = clock.instant();
-        drafts.values().removeIf(draft -> !now.isBefore(draft.expiresAt()));
-        Draft draft = new Draft(UUID.randomUUID(), amount, durationMonths, now.plus(LIFETIME), null);
+        drafts.values().removeIf(draft -> !draft.isAlive(now));
+        Draft draft = new Draft(UUID.randomUUID(), amount, durationMonths, now.plus(LIFETIME), false, null);
         drafts.put(telegramUserId, draft);
         return draft;
     }
