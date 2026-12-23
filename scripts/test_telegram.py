@@ -133,6 +133,8 @@ def main():
     print('PASS: request saved but answer lost, the retry returns the same reference')
 
     wait_for('/api/accounts', advisor)
+    if not call('/api/accounts', token=advisor):
+        call('/api/accounts', 'POST', {'customerId': 1, 'type': 'CURRENT', 'initialBalance': '100.00'}, token=advisor)
     for prompt, answer in (('CI_LIST_ACCOUNTS', 'ACCOUNTS_FIXTURE_OK'), ('List customers', 'MCP_FIXTURE_OK')):
         reply = call('/api/chat/ask', 'POST', {'message': prompt}, token=advisor, base=CHATBOT, timeout=60)['reply']
         assert reply == answer, reply
