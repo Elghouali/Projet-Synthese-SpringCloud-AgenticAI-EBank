@@ -27,3 +27,7 @@ def user_token(username):
 def mcp_token():
     return post_token({'grant_type':'client_credentials','client_id':'ebank-mcp',
         'client_secret':os.getenv('MCP_CLIENT_SECRET','local_mcp_demo_only')})
+
+def credit_channel_token():
+    return post_token({'grant_type':'client_credentials','client_id':'ebank-credit-channel',
+        'client_secret':os.getenv('CREDIT_CHANNEL_CLIENT_SECRET','local_credit_channel_demo_only')})

@@ -1,0 +1,31 @@
+<section class="split">
+  @if (advisor) {
+    <article class="panel">
+      <h3>Ajouter un client</h3>
+      <form (ngSubmit)="bank.addCustomer()">
+        <label>Nom complet
+          <input [(ngModel)]="bank.customerForm.name" name="name" required placeholder="Ex : Fatima Amrani">
+        </label>
+        <label>Email
+          <input [(ngModel)]="bank.customerForm.email" type="email" name="email" required placeholder="client@example.com">
+        </label>
+        <button class="btn primary" type="submit" [disabled]="page.processing">Créer le client</button>
+      </form>
+    </article>
+  }
+  <article class="panel">
+    <div class="panel-top">
+      <h3>Clients autorisés</h3>
+      <span class="tag">{{ bank.customers.length }} clients</span>
+    </div>
+    @for (customer of bank.customers; track customer.id) {
+      <div class="customer-row">
+        <span class="avatar">{{ customer.name.slice(0, 1) }}</span>
+        <span><strong>{{ customer.name }}</strong><small>{{ customer.email }}</small></span>
+        <span class="mono id">#{{ customer.id }}</span>
+      </div>
+    } @empty {
+      <p class="empty">Aucun client.</p>
+    }
+  </article>
+</section>

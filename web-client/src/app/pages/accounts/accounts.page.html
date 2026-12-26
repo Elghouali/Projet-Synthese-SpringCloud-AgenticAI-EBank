@@ -1,0 +1,100 @@
+<section class="split">
+  @if (advisor) {
+    <article class="panel">
+      <h3>Ouvrir un compte</h3>
+      <form (ngSubmit)="bank.addAccount()">
+        <label>Client
+          <select [(ngModel)]="bank.accountForm.customerId" name="customer" required>
+            @for (customer of bank.customers; track customer.id) {
+              <option [ngValue]="customer.id">{{ customer.name }} — #{{ customer.id }}</option>
+            }
+          </select>
+        </label>
+        <label>Type
+          <select [(ngModel)]="bank.accountForm.type" name="type">
+            <option value="CURRENT">Compte courant</option>
+            <option value="SAVINGS">Compte épargne</option>
+          </select>
+        </label>
+        <label>Solde initial (MAD)
+          <input type="text" inputmode="decimal" name="balance" [(ngModel)]="bank.accountForm.initialBalance" required>
+        </label>
+        <button class="btn primary" [disabled]="page.processing || !bank.customers.length" type="submit">Créer le compte</button>
+      </form>
+    </article>
+  }
+  <article class="panel">
+    <div class="panel-top">
+      <h3>Comptes bancaires</h3>
+      <span class="tag">{{ bank.accounts.length }}</span>
+    </div>
+    @for (account of bank.accounts; track account.id) {
+      <div class="customer-row account-row" (click)="bank.selectAccount(account)" (keydown.enter)="bank.selectAccount(account)" tabindex="0" role="button">
+        <span class="avatar alt">▤</span>
+        <span>
+          <strong>{{ bank.customerName(account.customerId) }}</strong>
+          <small class="mono">{{ shortId(account.id) }} · {{ account.type }}</small>
+        </span>
+        <span class="amount">{{ money(account.balance) }}</span>
+      </div>
+    } @empty {
+      <p class="empty">Aucun compte. Créez-en un.</p>
+    }
+  </article>
+</section>
+@if (bank.currentAccount; as current) {
+  <section class="split">
+    @if (advisor) {
+      <article class="panel">
+        <div class="panel-top">
+          <h3>Opérations bancaires</h3>
+          <span class="tag">{{ shortId(current.id) }}</span>
+        </div>
+        <p class="muted">Solde courant : <strong class="amount">{{ money(current.balance) }}</strong></p>
+        <form (ngSubmit)="bank.operate()">
+          <label>Action
+            <select [(ngModel)]="bank.operationForm.type" name="action">
+              <option value="deposit">Dépôt</option>
+              <option value="withdraw">Retrait</option>
+              <option value="transfer">Virement</option>
+            </select>
+          </label>
+          <label>Montant (MAD)
+            <input type="text" inputmode="decimal" [(ngModel)]="bank.operationForm.amount" name="amount" required>
+          </label>
+          @if (bank.operationForm.type === 'transfer') {
+            <label>Compte bénéficiaire
+              <select [(ngModel)]="bank.operationForm.destination" name="destination">
+                <option value="">Sélectionner un compte</option>
+                @for (account of bank.accounts; track account.id) {
+                  <option [value]="account.id" [disabled]="account.id === current.id">{{ bank.customerName(account.customerId) }} — {{ shortId(account.id) }}</option>
+                }
+              </select>
+            </label>
+          }
+          <button class="btn primary" [disabled]="page.processing" type="submit">Valider</button>
+        </form>
+      </article>
+    }
+    <article class="panel">
+      <div class="panel-top">
+        <h3>Historique des opérations</h3>
+        <span class="tag">{{ bank.operations.length }}</span>
+      </div>
+      @for (operation of bank.operations; track operation.id) {
+        <div class="operation-row">
+          <div>
+            <strong>{{ operation.operationType }}</strong>
+            <small>{{ operation.occurredAt | date: 'short' }}</small>
+          </div>
+          <span class="amount">{{ money(operation.amount) }}</span>
+        </div>
+      }
+      @if (bank.historyLoading) {
+        <p class="empty">Chargement de l’historique…</p>
+      } @else if (!bank.operations.length) {
+        <p class="empty">Aucune opération disponible.</p>
+      }
+    </article>
+  </section>
+}

@@ -20,6 +20,9 @@
       },
       {
         "name": "BOT_ADAPTER"
+      },
+      {
+        "name": "CREDIT_CHANNEL"
       }
     ]
   },
@@ -96,6 +99,28 @@
       "protocol": "openid-connect",
       "publicClient": false,
       "secret": "${BOT_CLIENT_SECRET}",
+      "serviceAccountsEnabled": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "protocolMappers": [
+        {
+          "name": "ebank-api-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "ebank-api",
+            "access.token.claim": "true",
+            "id.token.claim": "false"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "ebank-credit-channel",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "secret": "${CREDIT_CHANNEL_CLIENT_SECRET}",
       "serviceAccountsEnabled": true,
       "standardFlowEnabled": false,
       "directAccessGrantsEnabled": false,
@@ -192,6 +217,14 @@
       "serviceAccountClientId": "ebank-bots",
       "realmRoles": [
         "BOT_ADAPTER"
+      ]
+    },
+    {
+      "username": "service-account-ebank-credit-channel",
+      "enabled": true,
+      "serviceAccountClientId": "ebank-credit-channel",
+      "realmRoles": [
+        "CREDIT_CHANNEL"
       ]
     }
   ],

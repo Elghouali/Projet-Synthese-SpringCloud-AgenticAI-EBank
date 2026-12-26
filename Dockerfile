@@ -9,8 +9,7 @@ COPY gateway-service ./gateway-service
 COPY chatbot-service ./chatbot-service
 COPY infra/docker/HealthProbe.java ./HealthProbe.java
 RUN javac -d /tmp/health-probe HealthProbe.java
-ARG MODULE
-RUN mvn -B -pl ${MODULE} -am -DskipTests package
+RUN mvn -B -DskipTests package
 FROM eclipse-temurin:21-jre
 # Apply available distribution security updates before dropping privileges.
 # Retry transient mirror sync failures; never continue with failed or stale indexes.
@@ -24,6 +23,8 @@ RUN set -eu; \
       if [ "$attempt" -eq 4 ]; then exit 1; fi; \
       sleep "$((attempt * 15))"; \
     done
+# The base image ships an unused service manager with known vulnerabilities.
+RUN rm -f /usr/bin/pebble
 ARG MODULE
 WORKDIR /app
 COPY --from=builder /tmp/health-probe/HealthProbe.class /app/HealthProbe.class
