@@ -65,6 +65,18 @@ services:
       interval: 5s
       timeout: 3s
       retries: 30
+  credit-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: credit
+      POSTGRES_USER: credit_app
+      POSTGRES_PASSWORD: ${CREDIT_DB_PASSWORD:-local_credit_demo_only}
+    volumes: [credit-data:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U credit_app -d credit"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
   discovery-service:
     build: {context: ., args: {MODULE: discovery-service}}
     ports: ["127.0.0.1:8761:8761"]
@@ -123,11 +135,33 @@ services:
       interval: 5s
       timeout: 4s
       retries: 40
+  credit-service:
+    build: {context: ., args: {MODULE: credit-service}}
+    ports: ["127.0.0.1:8084:8084"]
+    depends_on:
+      discovery-service: {condition: service_healthy}
+      config-service: {condition: service_healthy}
+      credit-db: {condition: service_healthy}
+      keycloak: {condition: service_healthy}
+    environment:
+      JWT_ISSUER: http://localhost:8180/realms/ebank
+      JWT_JWKS: http://keycloak:8080/realms/ebank/protocol/openid-connect/certs
+      EUREKA_URL: http://discovery-service:8761/eureka/
+      CONFIG_SERVER_URL: http://config-service:8888
+      SPRING_DATASOURCE_URL: jdbc:postgresql://credit-db:5432/credit
+      SPRING_DATASOURCE_USERNAME: credit_app
+      SPRING_DATASOURCE_PASSWORD: ${CREDIT_DB_PASSWORD:-local_credit_demo_only}
+    healthcheck:
+      test: ["CMD", "java", "-cp", "/app", "HealthProbe", "http://localhost:8084/actuator/health"]
+      interval: 5s
+      timeout: 4s
+      retries: 40
   gateway-service:
     build: {context: ., args: {MODULE: gateway-service}}
     ports: ["127.0.0.1:8080:8080"]
     depends_on:
       ebank-service: {condition: service_healthy}
+      credit-service: {condition: service_healthy}
     environment:
       JWT_ISSUER: http://localhost:8180/realms/ebank
       JWT_JWKS: http://keycloak:8080/realms/ebank/protocol/openid-connect/certs
@@ -146,5 +180,6 @@ services:
 volumes:
   customer-data:
   ebank-data:
+  credit-data:
   keycloak-data:
   kafka-data:

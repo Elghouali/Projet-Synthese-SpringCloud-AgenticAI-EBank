@@ -1,0 +1,61 @@
+<section class="split">
+  <article class="panel">
+    @if (recap; as terms) {
+      <h3>Vérifiez votre demande</h3>
+      <div class="recap">
+        <p>Montant <strong class="amount">{{ money(terms.amount) }}</strong></p>
+        <p>Durée <strong>{{ terms.durationMonths }} mois</strong></p>
+      </div>
+      <div class="actions">
+        <button class="btn primary" type="button" [disabled]="page.processing" (click)="confirm()">Confirmer le dépôt</button>
+        <button class="btn secondary" type="button" [disabled]="page.processing" (click)="cancel()">Modifier</button>
+      </div>
+    } @else {
+      <h3>Nouvelle demande</h3>
+      <form (ngSubmit)="prepare()">
+        <label>Montant (MAD)
+          <input type="text" inputmode="decimal" name="creditAmount" [(ngModel)]="form.amount" required placeholder="Ex : 50000">
+        </label>
+        <label>Durée (mois)
+          <input type="text" inputmode="numeric" name="creditDuration" [(ngModel)]="form.durationMonths" required placeholder="Ex : 48">
+        </label>
+        <button class="btn primary" type="submit">Continuer</button>
+      </form>
+    }
+    @if (submitted; as credit) {
+      <div class="alert ok confirmation">
+        Demande enregistrée. Votre référence : <strong class="mono reference">{{ credit.reference }}</strong>
+      </div>
+    }
+  </article>
+  <article class="panel">
+    <div class="panel-top">
+      <h3>Mes demandes</h3>
+      <span class="tag">{{ credits?.totalItems ?? 0 }}</span>
+    </div>
+    @for (credit of credits?.items; track credit.reference) {
+      <div class="credit-row">
+        <div>
+          <strong class="mono">{{ credit.reference }}</strong>
+          <small>{{ credit.createdAt | date: 'dd/MM/yyyy HH:mm' }} · {{ channelLabels[credit.channel] }} · {{ credit.durationMonths }} mois</small>
+          @if (credit.reason) {
+            <small>Motif : {{ credit.reason }}</small>
+          }
+        </div>
+        <div class="credit-side">
+          <span class="amount">{{ money(credit.amount) }}</span>
+          <span class="tag status" [class]="credit.status.toLowerCase()">{{ statusLabels[credit.status] }}</span>
+        </div>
+      </div>
+    } @empty {
+      <p class="empty">Aucune demande pour le moment.</p>
+    }
+    @if (credits && credits.totalPages > 1) {
+      <div class="pager">
+        <button class="plain" [disabled]="credits.page === 0" (click)="turnTo(credits.page - 1)">← Précédent</button>
+        <span class="muted">Page {{ credits.page + 1 }} / {{ credits.totalPages }}</span>
+        <button class="plain" [disabled]="credits.page + 1 >= credits.totalPages" (click)="turnTo(credits.page + 1)">Suivant →</button>
+      </div>
+    }
+  </article>
+</section>

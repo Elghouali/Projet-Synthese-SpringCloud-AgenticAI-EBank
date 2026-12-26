@@ -1,7 +1,7 @@
 import {Component, OnInit, inject} from '@angular/core';
 import {ActivatedRoute, NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet} from '@angular/router';
 import {filter} from 'rxjs';
-import {auth, isAdvisor} from './auth';
+import {auth, isAdvisor, isClient} from './auth';
 import {BankStore} from './state/bank-store';
 import {PageState} from './state/page-state';
 
@@ -17,6 +17,7 @@ export class AppComponent implements OnInit {
   private readonly bank = inject(BankStore);
   readonly page = inject(PageState);
   readonly advisor = isAdvisor();
+  readonly client = isClient();
   heading = 'Tableau de bord';
 
   constructor() {
@@ -31,6 +32,7 @@ export class AppComponent implements OnInit {
 
   reload(): void {
     void this.bank.reload();
+    this.page.refresh.next();
   }
 
   logout(): void {

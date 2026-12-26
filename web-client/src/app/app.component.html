@@ -9,7 +9,12 @@
       <button routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{exact: true}">▦ <span>Vue générale</span></button>
       <button routerLink="/clients" routerLinkActive="active">◉ <span>Clients</span></button>
       <button routerLink="/comptes" routerLinkActive="active">▤ <span>Comptes</span></button>
+      @if (client) {
+        <button routerLink="/mes-demandes" routerLinkActive="active">✎ <span>Mes demandes</span></button>
+      }
       @if (advisor) {
+        <button routerLink="/credits" routerLinkActive="active">✎ <span>Demandes de crédit</span></button>
+        <button routerLink="/pilotage" routerLinkActive="active">◔ <span>Pilotage crédit</span></button>
         <button routerLink="/assistant" routerLinkActive="active">✧ <span>Agent AI / MCP</span></button>
       }
     </nav>

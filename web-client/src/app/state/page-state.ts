@@ -1,4 +1,5 @@
 import {Injectable} from '@angular/core';
+import {Subject} from 'rxjs';
 
 type HttpFailure = {error?: {detail?: string; message?: string; error?: string}};
 
@@ -7,6 +8,7 @@ export class PageState {
   error = '';
   notice = '';
   processing = false;
+  readonly refresh = new Subject<void>();
 
   clear(): void {
     this.error = '';

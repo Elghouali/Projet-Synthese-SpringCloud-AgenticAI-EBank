@@ -1,0 +1,6 @@
+app:
+  credit:
+    min-amount: 1000
+    max-amount: 1000000
+    min-months: 6
+    max-months: 360
