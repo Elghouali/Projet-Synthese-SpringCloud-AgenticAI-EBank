@@ -38,6 +38,8 @@ public class SecurityConfig {
                 .pathMatchers("/api/chat","/api/chat/**").hasAnyRole("ADVISOR","BOT_ADAPTER")
                 .pathMatchers("/api/customers","/api/customers/**","/api/accounts","/api/accounts/**").hasAnyRole("CLIENT","ADVISOR")
                 .pathMatchers("/api/credits","/api/credits/**").hasAnyRole("CLIENT","ADVISOR")
+                .pathMatchers("/api/notifications","/api/notifications/**").hasRole("CLIENT")
+                .pathMatchers("/api/audit/**").hasRole("ADVISOR")
                 .anyExchange().denyAll())
             .oauth2ResourceServer(o->o.jwt(j->j.jwtAuthenticationConverter(new ReactiveJwtAuthenticationConverterAdapter(roles))))
             .build();

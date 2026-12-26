@@ -36,7 +36,8 @@ import org.springframework.web.server.ResponseStatusException;
  *
  * @author Dyae Errahmane ZOUHARI
  */
-@SpringBootTest(properties = {"spring.cloud.config.enabled=false", "eureka.client.enabled=false"})
+@SpringBootTest(properties = {"spring.cloud.config.enabled=false", "eureka.client.enabled=false",
+    "app.events.publisher-enabled=false", "spring.kafka.admin.auto-create=false"})
 class CreditServiceTest {
 
     private static final Instant NOW = Instant.parse("2026-07-14T12:00:00Z");
