@@ -6,6 +6,8 @@
 **Année :** 2026–2027  
 **Projet :** EBank — Spring Boot, Spring Cloud, OpenFeign, Resilience4j, MCP et Spring AI
 
+> Ce rapport décrit la **V1**. La V2 (crédit, Kafka, notifications, audit, bot Telegram lié au client) est décrite dans [docs/v2/ARCHITECTURE.md](docs/v2/ARCHITECTURE.md). Le bot Telegram fait maintenant partie de `chatbot-service`.
+
 ## Résumé
 
 Le projet vise à mettre en place un système bancaire pédagogique à base de microservices. Il propose la gestion des clients, des comptes et des opérations bancaires, puis une couche d'agent conversationnel basée sur Spring AI, capable de consulter les données des microservices via MCP Streamable HTTP. Les interfaces REST, Angular, Telegram et Discord montrent plusieurs points d'accès à la même plateforme.

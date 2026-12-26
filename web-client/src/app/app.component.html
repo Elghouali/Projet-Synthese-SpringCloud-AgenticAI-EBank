@@ -12,6 +12,7 @@
       @if (client) {
         <button routerLink="/mes-demandes" routerLinkActive="active">✎ <span>Mes demandes</span></button>
         <button routerLink="/notifications" routerLinkActive="active">✉ <span>Notifications @if (notifications.unread) {<em class="badge">{{ notifications.unread }}</em>}</span></button>
+        <button routerLink="/telegram" routerLinkActive="active">➤ <span>Lier mon Telegram</span></button>
       }
       @if (advisor) {
         <button routerLink="/credits" routerLinkActive="active">✎ <span>Demandes de crédit</span></button>

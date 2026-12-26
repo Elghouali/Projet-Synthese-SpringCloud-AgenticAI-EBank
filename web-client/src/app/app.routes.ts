@@ -10,6 +10,7 @@ import {CustomersPage} from './pages/customers/customers.page';
 import {MyCreditsPage} from './pages/my-credits/my-credits.page';
 import {NotificationsPage} from './pages/notifications/notifications.page';
 import {OverviewPage} from './pages/overview/overview.page';
+import {TelegramPage} from './pages/telegram/telegram.page';
 
 export const routes: Routes = [
   {path: '', pathMatch: 'full', component: OverviewPage, data: {heading: 'Tableau de bord'}},
@@ -26,6 +27,12 @@ export const routes: Routes = [
     component: NotificationsPage,
     canActivate: [clientGuard],
     data: {heading: 'Notifications'},
+  },
+  {
+    path: 'telegram',
+    component: TelegramPage,
+    canActivate: [clientGuard],
+    data: {heading: 'Lier mon Telegram'},
   },
   {
     path: 'credits',

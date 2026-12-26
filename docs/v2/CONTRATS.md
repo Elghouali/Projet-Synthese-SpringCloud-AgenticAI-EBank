@@ -67,6 +67,7 @@ Toutes les routes passent par la Gateway (`http://localhost:8080`) avec un jeton
 | Topic | `ebank.credit.events.v1`, 3 partitions |
 | Clé | Référence de la demande : les événements d'une même demande restent ordonnés |
 | Messages invalides | `ebank.credit.events.v1.DLT` |
+| Conservation | Sans limite de durée |
 | Livraison | Au moins une fois. Les consommateurs éliminent les doublons avec `eventId` |
 
 | Champ JSON | Type | Présence |

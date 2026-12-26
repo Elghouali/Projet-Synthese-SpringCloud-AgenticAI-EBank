@@ -40,3 +40,5 @@ textarea:focus { border-color: #67d6b5; }
 input[type='date'] { color-scheme: dark; }
 .badge { display: inline-block; min-width: 18px; margin-left: 6px; padding: 1px 6px; border-radius: 9px; background: #68dfbe; color: #092223; font-size: 11px; font-style: normal; text-align: center; }
 .notification-row.unread { border-left: 3px solid #68dfbe; padding-left: 14px; }
+.hint { color: #9db2c9; font-size: 13px; line-height: 1.6; }
+.hint a { color: #87efd1; }

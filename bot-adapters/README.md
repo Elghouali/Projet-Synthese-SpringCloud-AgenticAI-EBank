@@ -1,5 +1,11 @@
-# Telegram / Discord — local academic demo
-Start the authenticated AI overlay (see root README). Set BOT_CLIENT_SECRET to the matching local Keycloak client secret, default local_bot_demo_only for disposable fixtures only. Set TELEGRAM_BOT_TOKEN + TELEGRAM_ALLOWED_CHAT_IDS or DISCORD_BOT_TOKEN + DISCORD_ALLOWED_USER_IDS as environment variables. Do not commit secrets.
-- Telegram: python bot-adapters/telegram_bot.py
-- Discord: pip install -r bot-adapters/requirements.txt then python bot-adapters/discord_bot.py; enable Message Content Intent.
-Private messages only. The allowlist grants trusted demo operators access to read-only synthetic data. This is NOT individual customer identity linking (reserved for V2). The separate BOT_ADAPTER role cannot access banking REST or MCP directly. Both adapters call the gateway by default. Actual platform delivery needs real bot credentials and manual validation.
+# Adaptateur Discord (démonstration locale)
+
+Le bot Telegram n'est plus ici : il fait partie de `chatbot-service` (voir le [README principal](../README.md#bot-telegram)). Deux programmes ne peuvent pas lire le même bot Telegram en même temps.
+
+L'adaptateur Discord donne à des opérateurs autorisés un accès en lecture à l'assistant bancaire, sur des données fictives. Il ne relie pas un utilisateur Discord à un client et ne dépose aucun crédit.
+
+1. Démarrer la pile avec l'assistant.
+2. Définir `BOT_CLIENT_SECRET`, `DISCORD_BOT_TOKEN` et `DISCORD_ALLOWED_USER_IDS` comme variables d'environnement. Ne jamais les committer.
+3. `pip install -r bot-adapters/requirements.txt`, puis `python bot-adapters/discord_bot.py`. Activer « Message Content Intent » dans le portail Discord.
+
+Messages privés seulement. L'essai avec un vrai bot Discord reste manuel et n'a pas été vérifié.

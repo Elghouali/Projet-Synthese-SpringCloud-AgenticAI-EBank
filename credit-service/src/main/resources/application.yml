@@ -12,6 +12,13 @@ spring:
     hibernate:
       ddl-auto: validate
     open-in-view: false
+  ai:
+    mcp:
+      server:
+        name: credit-mcp
+        type: SYNC
+        protocol: STREAMABLE
+        instructions: "Credit deposit tools for the Telegram channel. The customer is always found from the linked account."
   kafka:
     bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
     producer:
@@ -36,6 +43,8 @@ management:
       exposure:
         include: health,info
 app:
+  telegram:
+    bot-username: ${TELEGRAM_BOT_USERNAME:}
   security:
     issuer: ${JWT_ISSUER:http://localhost:8180/realms/ebank}
     jwk-set-uri: ${JWT_JWKS:http://localhost:8180/realms/ebank/protocol/openid-connect/certs}

@@ -1,0 +1,32 @@
+<section class="panel telegram-panel">
+  <div class="panel-top">
+    <h3>Déposer une demande depuis Telegram</h3>
+    @if (link) {
+      <span class="tag link-status">{{ link.linked ? 'Compte lié' : 'Non lié' }}</span>
+    }
+  </div>
+  @if (link?.linked) {
+    <p class="hint">
+      Compte Telegram <span class="mono">{{ link?.telegramAccount }}</span>, lié le {{ link?.linkedAt | date: 'dd/MM/yyyy à HH:mm' }}.
+      Envoyez <span class="mono">/credit</span> au bot pour préparer une demande.
+    </p>
+    <div class="actions">
+      <button class="btn secondary" [disabled]="page.processing" (click)="unlink()">Délier ce compte</button>
+    </div>
+  } @else if (link) {
+    <p class="hint">Créez un code, puis envoyez-le au bot E-Bank depuis votre téléphone. Ne le partagez avec personne.</p>
+    @if (code) {
+      <div class="recap">
+        <p><span>Message à envoyer au bot</span><strong class="mono link-code">/lier {{ code.code }}</strong></p>
+        <p><span>Valable une seule fois, jusqu’à</span><strong>{{ code.expiresAt | date: 'HH:mm' }}</strong></p>
+      </div>
+      @if (code.deepLink) {
+        <p class="hint"><a [href]="code.deepLink" target="_blank" rel="noopener noreferrer">Ouvrir le bot avec ce code</a></p>
+      }
+      <p class="hint">Après l’envoi, utilisez « Actualiser » pour voir le lien.</p>
+    }
+    <div class="actions">
+      <button class="btn primary" [disabled]="page.processing" (click)="createCode()">{{ code ? 'Créer un nouveau code' : 'Créer un code' }}</button>
+    </div>
+  }
+</section>
