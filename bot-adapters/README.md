@@ -1,6 +1,6 @@
 # Adaptateur Discord (démonstration locale)
 
-Le bot Telegram n'est plus ici : il fait partie de `chatbot-service` (voir le [README principal](../README.md#bot-telegram)). Deux programmes ne peuvent pas lire le même bot Telegram en même temps.
+Le bot Telegram n'est plus ici : il fait partie de `chatbot-service` (voir le [guide technique](../docs/GUIDE_TECHNIQUE.md#bot-telegram)). Deux programmes ne peuvent pas lire le même bot Telegram en même temps.
 
 L'adaptateur Discord donne à des opérateurs autorisés un accès en lecture à l'assistant bancaire, sur des données fictives. Il ne relie pas un utilisateur Discord à un client et ne dépose aucun crédit.
 
