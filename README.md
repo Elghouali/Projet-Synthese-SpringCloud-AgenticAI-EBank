@@ -123,6 +123,7 @@ docker compose -f docker-compose.yml -f docker-compose.ai.yml up --build -d --wa
 | Variable | Usage |
 |---|---|
 | `OPENAI_API_KEY`, `OPENAI_MODEL` | Assistant du conseiller et phrases libres du bot |
+| `OPENAI_BASE_URL` | Autre fournisseur au même format. Pour Groq, partir de `.env.groq.example` |
 | `TELEGRAM_BOT_TOKEN` | Jeton donné par BotFather. Vide : le bot reste éteint |
 | `TELEGRAM_BOT_USERNAME` | Nom du bot sans `@`, pour le lien direct de la page Angular |
 

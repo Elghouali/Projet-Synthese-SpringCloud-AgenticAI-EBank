@@ -7,6 +7,8 @@
 .env
 .env.*
 !.env.example
+!.env.groq.example
+*.swp
 *.log
 *.iml
 __pycache__/

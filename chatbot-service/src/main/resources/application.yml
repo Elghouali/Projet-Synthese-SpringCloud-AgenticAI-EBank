@@ -17,6 +17,7 @@ spring:
       chat:
         max-retries: 1
         model: ${OPENAI_MODEL:gpt-4.1-mini}
+        replay-reasoning-content: false
     mcp:
       client:
         enabled: true
