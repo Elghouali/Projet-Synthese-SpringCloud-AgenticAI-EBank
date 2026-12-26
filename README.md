@@ -109,6 +109,15 @@ Pour arrêter : `docker compose down`.
 ### Liaison avec Telegram
 ![Liaison avec Telegram](docs/images/v2/11-client-lier-telegram.png)
 
+### Bot Telegram : vérification avant dépôt
+![Récapitulatif dans Telegram](docs/images/v2/14-telegram-recapitulatif.png)
+
+### Bot Telegram : référence reçue
+![Référence dans Telegram](docs/images/v2/15-telegram-reference.png)
+
+### Demande Telegram acceptée par le conseiller
+![Demande Telegram acceptée](docs/images/v2/16-conseiller-demande-telegram.png)
+
 ### Assistant IA
 ![Assistant IA](docs/images/v2/12-assistant-ia.png)
 
