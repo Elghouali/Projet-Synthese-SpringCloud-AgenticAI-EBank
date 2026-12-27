@@ -74,6 +74,55 @@ docker compose -f docker-compose.yml -f docker-compose.ai.yml up --build -d --wa
 
 Pour arrêter : `docker compose down`.
 
+## Configuration de Kafka
+
+Kafka démarre avec `docker compose` : il n'y a rien à installer ni à créer.
+
+| Élément | Valeur |
+|---|---|
+| Image | `apache/kafka:4.3.2`, un nœud, mode KRaft |
+| Adresse | `kafka:9092`, accessible seulement entre les conteneurs |
+| Variable des services | `KAFKA_BOOTSTRAP_SERVERS` |
+| Topic | `ebank.credit.events.v1`, 3 partitions |
+| Clé des messages | Référence de la demande de crédit |
+| Producteur | `credit-service`, après l'enregistrement en base |
+| Consommateurs | `notification-service` et `audit-service`, deux groupes indépendants |
+| Messages illisibles | `ebank.credit.events.v1.DLT` |
+
+Voir les événements et leurs clés :
+
+```bash
+docker compose exec kafka /opt/kafka/bin/kafka-console-consumer.sh --bootstrap-server localhost:9092 --topic ebank.credit.events.v1 --from-beginning --formatter-property print.key=true --timeout-ms 10000
+```
+
+La commande s'arrête seule après dix secondes sans message. Le `TimeoutException` affiché à la fin est normal.
+
+## Scénarios à tester
+
+Les scénarios 2, 3 et 4 demandent un bot Telegram configuré dans `.env`.
+
+| N° | Scénario | Résultat attendu |
+|---|---|---|
+| 1 | `amina` dépose une demande dans « Mes demandes » | Référence reçue, statut « En attente » |
+| 2 | `amina` crée un code dans « Lier mon Telegram », puis envoie `/lier CODE` au bot | Compte Telegram lié |
+| 3 | Elle envoie `/credit`, puis `/annuler` avant de confirmer | Aucune demande créée |
+| 4 | Elle envoie `/credit`, donne le montant et la durée, puis confirme | Référence reçue, demande visible dans son espace |
+| 5 | `conseiller` ouvre « Demandes de crédit » et traite la demande Telegram avec un motif | Statut mis à jour chez `amina`, indicateurs à jour dans « Pilotage crédit » |
+| 6 | `youssef` demande par l'API une demande d'`amina` | Refus 404 |
+| 7 | `amina` appelle par l'API les indicateurs ou une décision | Refus 403 |
+| 8 | Arrêter les notifications, traiter une demande, puis les redémarrer | `amina` reçoit la notification après le redémarrage |
+| 9 | Rejouer le même événement Kafka | Aucune notification en double |
+| 10 | `conseiller` cherche une référence dans « Journal d'audit » (extension choisie) | Dépôt et décision affichés |
+
+Pour le scénario 8 :
+
+```bash
+docker compose stop notification-service
+docker compose start notification-service
+```
+
+Le script `scripts/demo_v2.py` rejoue la démonstration du sujet avec un faux bot Telegram. Voir les [étapes dans le guide technique](docs/GUIDE_TECHNIQUE.md#scénarios-à-tester).
+
 ## Captures d'écran
 
 ### Connexion
